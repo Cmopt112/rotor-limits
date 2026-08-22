@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Rotor Limits</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0f0d;
+    --bg-2:#0d1512;
+    --surface:#121b17;
+    --surface-2:#182420;
+    --border:#28362f;
+    --border-soft:#1c2822;
+    --text:#e9efe9;
+    --text-dim:#8ea39a;
+    --text-faint:#5c7269;
+    --accent:#f2a93b;
+    --accent-strong:#ffc366;
+    --accent-dim:#8a6321;
+    --good:#4fbf7a;
+    --good-dim:#1c3324;
+    --bad:#e5574f;
+    --bad-dim:#3a1e1c;
+    --info:#4fb6c9;
+    --font-display:'Oswald', 'Arial Narrow', sans-serif;
+    --font-body:'IBM Plex Sans', -apple-system, sans-serif;
+    --font-mono:'IBM Plex Mono', 'Consolas', monospace;
+  }
+
+  *{box-sizing:border-box;}
+  html, body{height:100%;}
+  body{
+    margin:0;
+    height:100dvh;
+    max-height:100dvh;
+    overflow:hidden;
+    background:
+      radial-gradient(circle at 50% -10%, #16241d 0%, transparent 55%),
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 3px),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    display:flex;
+    justify-content:center;
+    padding:10px;
+  }
+
+  .app{
+    width:100%;
+    max-width:640px;
+    height:100%;
+    max-height:100%;
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+
+  @media (min-width:601px) and (min-height:701px){
+    body{padding:20px;}
+    .app{gap:10px;}
+    .statusbar{padding:10px 16px;}
+    .status-title{font-size:0.92rem;}
+    .status-sub{font-size:0.68rem;}
+    .rotor-mark{width:22px; height:22px;}
+    .panel{padding:24px;}
+    h1{font-size:1.6rem; margin-bottom:5px;}
+    .lead{font-size:0.9rem; margin-bottom:20px;}
+    .field{margin-bottom:16px;}
+    .field-label{font-size:0.66rem; margin-bottom:8px;}
+    select.control{font-size:0.94rem; padding:10px 12px;}
+    .softkey{font-size:0.86rem; padding:10px 14px;}
+    .softkey small{font-size:0.64rem;}
+    .btn{font-size:0.88rem; padding:12px 18px;}
+    .quiz-counter, .quiz-score{font-size:0.78rem;}
+    .progress-track{margin-bottom:18px;}
+    .question-eyebrow{font-size:0.68rem;}
+    .flag-btn{font-size:0.72rem; padding:5px 10px;}
+    .question-text{font-size:1.15rem; margin-bottom:18px;}
+    .option{font-size:0.94rem; padding:12px 16px;}
+    .option-key{font-size:0.82rem;}
+    .reveal{font-size:0.86rem; padding:12px 16px; margin-top:14px;}
+    .reveal-verdict{font-size:0.82rem;}
+    .score-num{font-size:3rem;}
+    .score-denom{font-size:0.9rem;}
+    .review-item{font-size:0.86rem; padding:11px 14px;}
+    .footer-note{font-size:0.66rem;}
+  }
+
+  /* status bar */
+  .statusbar{
+    flex:none;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+    padding:7px 12px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:4px;
+  }
+  .status-left{display:flex; align-items:center; gap:8px; min-width:0;}
+  .rotor-mark{
+    width:18px; height:18px; flex:none;
+    border:2px solid var(--accent);
+    border-radius:50%;
+    position:relative;
+  }
+  .rotor-mark::before{
+    content:"";
+    position:absolute; left:50%; top:50%;
+    width:2px; height:16px; background:var(--accent);
+    transform:translate(-50%,-50%);
+  }
+  .rotor-mark::after{
+    content:"";
+    position:absolute; left:50%; top:50%;
+    width:16px; height:2px; background:var(--accent);
+    transform:translate(-50%,-50%) rotate(60deg);
+  }
+  .status-text{min-width:0;}
+  .status-title{
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:0.82rem;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    color:var(--text);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .status-sub{
+    font-family:var(--font-mono);
+    font-size:0.62rem;
+    color:var(--text-faint);
+    letter-spacing:0.03em;
+    white-space:nowrap;
+  }
+
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:6px;
+    padding:12px;
+    position:relative;
+    flex:1 1 auto;
+    min-height:0;
+    overflow-y:auto;
+    display:flex;
+    flex-direction:column;
+  }
+
+  h1{
+    font-family:var(--font-display);
+    font-size:1.25rem;
+    font-weight:700;
+    letter-spacing:0.01em;
+    margin:0 0 3px;
+    text-wrap:balance;
+    color:var(--text);
+  }
+  .lead{
+    color:var(--text-dim);
+    font-size:0.8rem;
+    line-height:1.35;
+    margin:0 0 10px;
+    max-width:56ch;
+  }
+
+  .field{margin-bottom:8px;}
+  .field-label{
+    display:block;
+    font-family:var(--font-mono);
+    font-size:0.63rem;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--text-faint);
+    margin-bottom:5px;
+  }
+
+  select.control{
+    width:100%;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    color:var(--text);
+    font-family:var(--font-body);
+    font-size:0.9rem;
+    padding:8px 10px;
+    border-radius:4px;
+    appearance:none;
+    background-image:linear-gradient(45deg, transparent 50%, var(--text-dim) 50%), linear-gradient(135deg, var(--text-dim) 50%, transparent 50%);
+    background-position: calc(100% - 18px) center, calc(100% - 13px) center;
+    background-size:5px 5px, 5px 5px;
+    background-repeat:no-repeat;
+  }
+  select.control:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+
+  .doc-note{
+    font-family:var(--font-mono);
+    font-size:0.64rem;
+    color:var(--text-faint);
+    letter-spacing:0.02em;
+    margin-top:4px;
+  }
+
+  .softkeys{
+    display:flex;
+    gap:6px;
+    flex-wrap:wrap;
+  }
+  .softkey{
+    flex:1 1 auto;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    color:var(--text-dim);
+    font-family:var(--font-body);
+    font-size:0.78rem;
+    font-weight:500;
+    padding:6px 10px;
+    border-radius:4px;
+    cursor:pointer;
+    text-align:center;
+    transition:border-color .15s ease, color .15s ease, background .15s ease;
+  }
+  .softkey:hover{border-color:var(--text-faint); color:var(--text);}
+  .softkey.active{
+    border-color:var(--accent);
+    color:var(--accent-strong);
+    background:rgba(242,169,59,0.09);
+  }
+  .softkey:disabled{opacity:0.4; cursor:not-allowed;}
+  .softkey small{display:block; font-family:var(--font-mono); font-size:0.62rem; color:var(--text-faint); margin-top:1px; font-weight:400;}
+
+  .toggle-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:4px;
+    padding:7px 10px;
+    cursor:pointer;
+    transition:border-color .12s ease;
+  }
+  .toggle-row:hover{border-color:var(--text-faint);}
+  .toggle-label{
+    font-family:var(--font-body);
+    font-size:0.78rem;
+    color:var(--text-dim);
+  }
+  .toggle-label small{display:block; font-family:var(--font-mono); font-size:0.6rem; color:var(--text-faint); margin-top:1px; font-weight:400;}
+  .toggle-switch{
+    flex:none;
+    width:32px; height:17px;
+    border-radius:9px;
+    background:var(--border-soft);
+    position:relative;
+    transition:background .15s ease;
+  }
+  .toggle-switch::after{
+    content:"";
+    position:absolute; top:2px; left:2px;
+    width:13px; height:13px;
+    border-radius:50%;
+    background:var(--text-faint);
+    transition:transform .15s ease, background .15s ease;
+  }
+  .toggle-row.active .toggle-switch{background:rgba(242,169,59,0.28);}
+  .toggle-row.active .toggle-switch::after{transform:translateX(15px); background:var(--accent-strong);}
+  .toggle-row.disabled{opacity:0.45; cursor:not-allowed;}
+
+  .mastery-line{
+    display:flex; align-items:center; gap:10px;
+    font-family:var(--font-mono);
+    font-size:0.68rem;
+    color:var(--text-faint);
+    margin-top:2px;
+  }
+  .mastery-bar{
+    flex:1; height:4px; background:var(--border-soft); border-radius:2px; overflow:hidden;
+  }
+  .mastery-fill{height:100%; background:var(--good); border-radius:2px;}
+
+  .btn{
+    font-family:var(--font-display);
+    font-weight:600;
+    letter-spacing:0.03em;
+    text-transform:uppercase;
+    font-size:0.8rem;
+    border-radius:4px;
+    border:1px solid transparent;
+    padding:9px 16px;
+    cursor:pointer;
+    transition:filter .15s ease, transform .05s ease;
+  }
+  .btn:active{transform:translateY(1px);}
+  .btn-primary{background:var(--accent); color:#241a05; border-color:var(--accent);}
+  .btn-primary:hover{filter:brightness(1.08);}
+  .btn-primary:disabled{background:var(--surface-2); color:var(--text-faint); border-color:var(--border); cursor:not-allowed;}
+  .btn-ghost{background:transparent; color:var(--text-dim); border-color:var(--border);}
+  .btn-ghost:hover{color:var(--text); border-color:var(--text-faint);}
+  .btn-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;}
+
+  /* quiz screen */
+  .quiz-top{
+    display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px;
+    font-family:var(--font-mono);
+  }
+  .quiz-counter{font-size:0.72rem; color:var(--text-faint); font-variant-numeric:tabular-nums;}
+  .quiz-score{font-size:0.72rem; color:var(--good); font-variant-numeric:tabular-nums;}
+  .progress-track{height:3px; background:var(--border-soft); border-radius:2px; overflow:hidden; margin-bottom:10px;}
+  .progress-fill{height:100%; background:var(--accent); border-radius:2px; transition:width .25s ease;}
+
+  .question-top-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:6px;
+  }
+  .question-eyebrow{
+    font-family:var(--font-mono);
+    font-size:0.64rem;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--info);
+  }
+  .flag-btn{
+    flex:none;
+    font-family:var(--font-mono);
+    font-size:0.68rem;
+    letter-spacing:0.02em;
+    background:transparent;
+    border:1px solid var(--border);
+    color:var(--text-faint);
+    padding:4px 8px;
+    border-radius:4px;
+    cursor:pointer;
+    white-space:nowrap;
+    transition:border-color .12s ease, color .12s ease, background .12s ease;
+  }
+  .flag-btn:hover{color:var(--text-dim); border-color:var(--text-faint);}
+  .flag-btn.is-flagged{border-color:var(--bad); color:var(--bad); background:rgba(229,87,79,0.08);}
+  .question-text{
+    font-size:0.98rem;
+    line-height:1.35;
+    font-weight:500;
+    margin:0 0 10px;
+    text-wrap:balance;
+  }
+
+  .options{display:flex; flex-direction:column; gap:6px;}
+  .option{
+    position:relative;
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+    text-align:left;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    color:var(--text);
+    font-family:var(--font-body);
+    font-size:0.84rem;
+    line-height:1.3;
+    padding:8px 12px;
+    border-radius:4px;
+    cursor:pointer;
+    transition:border-color .12s ease, background .12s ease;
+  }
+  .option:hover:not(:disabled){border-color:var(--text-faint);}
+  .option:disabled{cursor:default;}
+  .option-key{
+    font-family:var(--font-mono);
+    font-weight:600;
+    font-size:0.76rem;
+    color:var(--text-faint);
+    flex:none;
+    width:1.2em;
+  }
+  .option.is-correct{border-color:var(--good); background:var(--good-dim);}
+  .option.is-correct .option-key{color:var(--good);}
+  .option.is-wrong{border-color:var(--bad); background:var(--bad-dim);}
+  .option.is-wrong .option-key{color:var(--bad);}
+  .option.is-muted{opacity:0.55;}
+
+  .reveal{
+    margin-top:10px;
+    padding:8px 12px;
+    background:var(--surface-2);
+    border:1px solid var(--border-soft);
+    border-left:3px solid var(--info);
+    border-radius:0 4px 4px 0;
+    font-size:0.78rem;
+    line-height:1.4;
+    color:var(--text-dim);
+  }
+  .reveal-verdict{
+    font-family:var(--font-display);
+    font-weight:600;
+    letter-spacing:0.02em;
+    text-transform:uppercase;
+    font-size:0.76rem;
+    margin-bottom:3px;
+  }
+  .reveal-verdict.ok{color:var(--good);}
+  .reveal-verdict.no{color:var(--bad);}
+  .reveal-source{
+    display:block;
+    margin-top:5px;
+    font-family:var(--font-mono);
+    font-size:0.68rem;
+    color:var(--text-faint);
+  }
+
+  /* results screen */
+  .score-hero{
+    text-align:center;
+    padding:4px 0 8px;
+  }
+  .score-num{
+    font-family:var(--font-display);
+    font-size:2.2rem;
+    font-weight:700;
+    color:var(--accent-strong);
+    font-variant-numeric:tabular-nums;
+    line-height:1;
+  }
+  .score-denom{
+    font-family:var(--font-mono);
+    color:var(--text-faint);
+    font-size:0.82rem;
+    margin-top:4px;
+  }
+  .review-list{display:flex; flex-direction:column; gap:6px; margin-top:4px;}
+  .review-item{
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-left:3px solid var(--bad);
+    border-radius:0 4px 4px 0;
+    padding:8px 10px;
+    font-size:0.8rem;
+    line-height:1.35;
+  }
+  .review-q{color:var(--text); margin-bottom:4px; font-weight:500;}
+  .review-a{color:var(--good); font-size:0.78rem;}
+  .review-src{color:var(--text-faint); font-family:var(--font-mono); font-size:0.66rem; margin-top:3px; display:block;}
+
+  .empty-note{color:var(--text-faint); font-size:0.82rem; font-style:italic;}
+
+  .footer-note{
+    flex:none;
+    text-align:center;
+    color:var(--text-faint);
+    font-family:var(--font-mono);
+    font-size:0.6rem;
+    letter-spacing:0.01em;
+    line-height:1.3;
+  }
+
+  @media (max-height:680px){
+    .footer-note{display:none;}
+  }
+
+  [hidden]{display:none !important;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="statusbar">
+    <div class="status-left">
+      <div class="rotor-mark"></div>
+      <div class="status-text">
+        <div class="status-title" id="statusTitle">Rotor Limits</div>
+        <div class="status-sub" id="statusSub">RFM-PJ-001 · UH-60A BLACKHAWK</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETUP SCREEN -->
+  <div class="panel" id="setupScreen">
+    <h1>Rotor Limits</h1>
+    <p class="lead">Multiple-choice training covering your aircraft's complete POH, chapter by chapter &mdash; pulled straight from the source, so you can stay current even when you're not flying.</p>
+
+    <div class="field">
+      <span class="field-label">Aircraft</span>
+      <select class="control" id="aircraftSelect"></select>
+      <div class="doc-note" id="docNote">Source: &mdash;</div>
+    </div>
+
+    <div class="field">
+      <span class="field-label">Chapter</span>
+      <div class="softkeys" id="chapterKeys"></div>
+    </div>
+
+    <div class="field">
+      <div class="toggle-row" id="ifrToggle" role="switch" aria-checked="false" tabindex="0">
+        <span class="toggle-label">Hide IFR-specific questions<br><small id="ifrCount">0 tagged in this selection</small></span>
+        <span class="toggle-switch"></span>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="field-label">Mode</span>
+      <div class="softkeys" id="modeKeys">
+        <button class="softkey active" data-mode="all">All Questions</button>
+        <button class="softkey" data-mode="wrong">Missed Questions Only<br><small id="wrongCount">0 questions</small></button>
+        <button class="softkey" data-mode="flagged">Flagged<br><small id="flaggedCount">0 questions</small></button>
+      </div>
+      <div class="mastery-line" style="margin-top:6px;">
+        <span id="masteryLabel">0 / 0 mastered</span>
+        <div class="mastery-bar"><div class="mastery-fill" id="masteryFill" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="field-label">How many questions?</span>
+      <div class="softkeys" id="countKeys"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="startBtn">Start Quiz</button>
+      <button class="btn btn-ghost" id="resetBtn">Reset Progress</button>
+    </div>
+  </div>
+
+  <!-- QUIZ SCREEN -->
+  <div class="panel" id="quizScreen" hidden>
+    <div class="quiz-top">
+      <span class="quiz-counter" id="quizCounter">Question 1 / 1</span>
+      <span class="quiz-score" id="quizScore">0 correct</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+
+    <div class="question-top-row">
+      <div class="question-eyebrow" id="questionSource">&sect; &mdash;</div>
+      <button class="flag-btn" id="flagBtn" type="button" aria-pressed="false">&#128681; Flag</button>
+    </div>
+    <p class="question-text" id="questionText">&nbsp;</p>
+
+    <div class="options" id="optionsList"></div>
+
+    <div class="reveal" id="reveal" hidden>
+      <div class="reveal-verdict" id="revealVerdict"></div>
+      <div id="revealNote"></div>
+      <span class="reveal-source" id="revealSource"></span>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="nextBtn" disabled>Next</button>
+      <button class="btn btn-ghost" id="quitBtn">Quit</button>
+    </div>
+  </div>
+
+  <!-- RESULTS SCREEN -->
+  <div class="panel" id="resultsScreen" hidden>
+    <div class="score-hero">
+      <div class="score-num" id="resultScore">0/0</div>
+      <div class="score-denom" id="resultPct">0% correct</div>
+    </div>
+
+    <div id="resultReviewWrap">
+      <span class="field-label">Missed Questions</span>
+      <div class="review-list" id="reviewList"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="retryWrongBtn">Retry Missed</button>
+      <button class="btn btn-ghost" id="backBtn">Back to Setup</button>
+    </div>
+  </div>
+
+  <div class="footer-note">QUESTIONS GENERATED FROM THE ORIGINAL POH &middot; FOR PERSONAL STUDY ONLY &middot; NOT A SUBSTITUTE FOR THE CURRENT RFM</div>
+</div>
+
+<script>
+(function(){
+
+  var DATA = {
+    aircraft: [
+      {
+        id: "uh60a",
+        label: "Sikorsky UH-60A Blackhawk",
+        doc: "RFM-PJ-001, Rev. B",
+        chapters: [
+          {
+            id: "limitations",
+            label: "Limitations",
+            questions: [
+              {id:"l01", q:"How many pilots are required as minimum crew for the Blackhawk per the RFM?", o:["One pilot","Two pilots","One pilot and one loadmaster","Three pilots"], c:1, src:"§5.4 Minimum Crew Requirements, p. 5-3"},
+              {id:"l02", q:"What is the maximum wind velocity, from any direction, for rotor start or stop?", o:["30 kt","35 kt","45 kt","50 kt"], c:2, src:"§5.6.1, p. 5-4"},
+              {id:"l03", q:"What range should main transmission oil pressure normally stay in during steady forward flight or level hover on the UH-60A/EH-60A?", o:["30–45 psi","45–55 psi","45–60 psi","55–65 psi"], c:1, src:"§5.7 a, p. 5-4"},
+              {id:"l04", q:"Above what sudden drop in main transmission oil pressure (without accompanying fluctuation) is a logbook entry required?", o:["More than 5 psi","More than 10 psi","More than 15 psi","More than 20 psi"], c:1, src:"§5.7 a, p. 5-4"},
+              {id:"l05", q:"At ambient temperatures of 15°C and below, how many total start cycles are allowed before a mandatory 30-minute rest period?", o:["2","3","4","6"], c:2, src:"§5.8.4 b, p. 5-10.1"},
+              {id:"l06", q:"What is the maximum ground pneumatic source pressure that may be applied to the helicopter for engine start?", o:["30 psig at 149°C","40 psig at 149°C","50 psig at 249°C (480°F)","60 psig at 300°C"], c:2, src:"§5.9, p. 5-11"},
+              {id:"l07", q:"What minimum condition must the running engine meet for a crossbleed start?", o:["80% Ng and 95% rotor speed","90% Ng and 100% rotor speed","100% Ng and 100% rotor speed","70% Ng, rotor static"], c:1, src:"§5.10, p. 5-11"},
+              {id:"l08", q:"Is an engine overspeed check permitted in flight?", o:["Yes, at any time","Yes, but only above 100 KIAS","No — prohibited in flight, ground checks only by maintenance personnel","Yes, but only with two pilots"], c:2, src:"§5.11, p. 5-11"},
+              {id:"l09", q:"What is the normal required state of the fuel boost pumps per the Limitations section?", o:["Always on","Off, except as required by emergency procedures and defined exceptions","On only during start","Depends on rotor speed"], c:1, src:"§5.12 a, p. 5-11"},
+              {id:"l10", q:"A helicopter operating on JP-4 is restarted within 2 hours of shutdown with an outside air temperature above 21°C. What is additionally required before takeoff?", o:["1 minute at idle at 70% rotor speed","2 minutes of dual-engine ground operation at 100% rotor speed","5 minutes of APU operation","No additional procedure is required"], c:1, src:"§5.12 b, p. 5-11/5-12"},
+              {id:"l11", q:"What is the maximum gross weight for the standard UH-60A/EH-60A, without the equipment covered in paragraph a?", o:["18,500 lbs","20,250 lbs","22,000 lbs","23,500 lbs"], c:1, src:"§5.14, p. 5-13"},
+              {id:"l12", q:"To how many lbs can UH-60A/EH-60A max gross weight be extended when wedge-mounted pitot-static probes and the applicable MWOs are installed?", o:["20,500 lbs","21,000 lbs","22,000 lbs","23,500 lbs"], c:2, src:"§5.14 a, p. 5-13"},
+              {id:"l13", q:"What is the maximum weight for a UH-60L external lift mission (paragraph c)?", o:["22,000 lbs","23,500 lbs","24,500 lbs","20,500 lbs"], c:1, src:"§5.14 c, p. 5-13"},
+              {id:"l14", q:"What is the maximum gross weight allowed for an ESSS helicopter on a ferry mission?", o:["22,000 lbs","23,500 lbs","24,500 lbs","25,000 lbs"], c:2, src:"§5.14, p. 5-13"},
+              {id:"l15", q:"Helicopters with seven-lug wheels are limited to what gross weight for ground operations?", o:["Under 18,000 lbs","Under 20,500 lbs","Under 22,000 lbs","No limitation"], c:1, src:"§5.14 e, p. 5-13"},
+              {id:"l16", q:"What is the maximum capacity of each stowage compartment?", o:["75 lbs","100 lbs","125 lbs","150 lbs"], c:2, src:"§5.15, p. 5-13"},
+              {id:"l17", q:"What load capability do the four cabin ceiling tiedown fittings have?", o:["2,000 lbs","3,000 lbs","4,000 lbs","5,000 lbs"], c:2, src:"§5.16, p. 5-13"},
+              {id:"l18", q:"What is the maximum weight that may be suspended from the rescue hoist?", o:["400 lbs","600 lbs","800 lbs","1,000 lbs"], c:1, src:"§5.18, p. 5-13"},
+              {id:"l19", q:"Above what external cargo hook load, combined with a gross weight above 22,000 lbs, does maximum airspeed vary but never exceed 120 KIAS?", o:["Above 6,000 lbs","Above 8,000 lbs","Above 9,000 lbs","Above 10,000 lbs"], c:1, src:"§5.19 a, p. 5-14"},
+              {id:"l20", q:"What is the maximum airspeed with one engine inoperative?", o:["110 KIAS","120 KIAS","130 KIAS","150 KIAS"], c:2, src:"§5.19 b, p. 5-14"},
+              {id:"l21", q:"At a gross weight of 16,825 lbs or less, what is the maximum autorotation airspeed?", o:["120 KIAS","130 KIAS","150 KIAS","170 KIAS"], c:2, src:"§5.19 c, p. 5-14"},
+              {id:"l22", q:"And at a gross weight greater than 16,825 lbs?", o:["100 KIAS","130 KIAS","150 KIAS","170 KIAS"], c:1, src:"§5.19 d, p. 5-14"},
+              {id:"l23", q:"Hovering in winds from the side or rear is prohibited above what speed, standard configuration without external ERFS?", o:["30 kt","35 kt","45 kt","55 kt"], c:2, src:"§5.19 e, p. 5-14"},
+              {id:"l24", q:"What is the maximum airspeed with two SAS channels inoperative in IMC?", o:["120 KIAS","140 KIAS","150 KIAS","170 KIAS"], c:1, src:"§5.19 f (3), p. 5-14", ifr:true},
+              {id:"l25", q:"What is the maximum airspeed with two hydraulic systems inoperative?", o:["120 KIAS","140 KIAS","150 KIAS","170 KIAS"], c:2, src:"§5.19 g (2), p. 5-14"},
+              {id:"l26", q:"What is the maximum airspeed with skis installed?", o:["120 KIAS","145 KIAS","155 KIAS","170 KIAS"], c:2, src:"§5.19 j, p. 5-14"},
+              {id:"l27", q:"What is the maximum airspeed with the cockpit doors and/or windows removed?", o:["100 KIAS","120 KIAS","145 KIAS","170 KIAS"], c:1, src:"§5.20 d, p. 5-14/5-15"},
+              {id:"l28", q:"If the automatic stabilator control system fails but manual control is still available, autorotation airspeed is limited to what value at all gross weights?", o:["100 KIAS","120 KIAS","130 KIAS","150 KIAS"], c:1, src:"§5.21 a (3), p. 5-14.1"},
+              {id:"l29", q:"What hover turn rate is prohibited per the Limitations section?", o:["More than 20°/sec","More than 30°/sec","More than 45°/sec","More than 60°/sec"], c:1, src:"§5.22 a, p. 5-16"},
+              {id:"l30", q:"What pitch/roll attitudes are prohibited for intentional maneuvers?", o:["Beyond 20° pitch or 45° roll","Beyond 30° pitch or 60° roll","Beyond 45° pitch or 90° roll","No limit is defined"], c:1, src:"§5.22 a, p. 5-16"},
+              {id:"l31", q:"Is rearward ground taxi permitted?", o:["Yes, without restriction","Yes, but only below 5 kt","No, prohibited","Only with ground crew guidance"], c:2, src:"§5.22 c, p. 5-16"},
+              {id:"l32", q:"What is the maximum bank angle for forward flight with a sling load on the cargo hook?", o:["20°","30°","45°","60°"], c:1, src:"§5.23.3.2, p. 5-16"},
+              {id:"l33", q:"What is the maximum rate of descent when maneuvering with a rescue hoist load?", o:["500 fpm","800 fpm","1,000 fpm","1,500 fpm"], c:2, src:"§5.23.3.3, p. 5-16"},
+              {id:"l34", q:"What is the maximum touchdown sink rate on a slope at a gross weight above 16,825 lbs?", o:["180 fpm","300 fpm","360 fpm","540 fpm"], c:0, src:"§5.24, p. 5-16"},
+              {id:"l35", q:"What is the maximum forward touchdown ground speed on level terrain?", o:["40 kt","50 kt","60 kt","70 kt"], c:2, src:"§5.25, p. 5-16"},
+              {id:"l36", q:"Is this helicopter approved for flight in instrument meteorological conditions (IMC)?", o:["Yes, without restriction","Yes, but only with two pilots","No, not qualified for IMC operation","Only with the autopilot installed"], c:2, src:"§5.27, p. 5-18"},
+              {id:"l37", q:"Is flight into heavy or severe icing permitted under any condition?", o:["Yes, with the blade deice kit","Yes, with all anti-ice systems on","No, always prohibited","Only during daylight"], c:2, src:"§5.28 c, p. 5-18"},
+              {id:"l38", q:"At an ambient temperature of 43°C or above with the engine and rotor running, how long may the APU be operated?", o:["15 minutes","30 minutes","45 minutes","Unlimited"], c:1, src:"§5.31, p. 5-18/5-19"},
+              {id:"l39", q:"Up to what outside air temperature may the windshield anti-ice check be performed?", o:["20°C (68°F)","27°C (80°F)","35°C (95°F)","40°C (104°F)"], c:1, src:"§5.32, p. 5-19"},
+              {id:"l40", q:"Is intentional flight into thunderstorms permitted?", o:["Yes, with weather radar","Yes, outside of hail cores","No, prohibited","Only above 10,000 ft"], c:2, src:"§5.33 b, p. 5-19"},
+              {id:"l41", q:"Is dual-engine operation permitted with the gust lock engaged?", o:["Yes, without restriction","Yes, at idle only","No, prohibited","Only on the ground with the rotor brake set"], c:2, src:"§5.38 a, p. 5-20"},
+              {id:"l42", q:"What is the NORMAL fuel quantity range shown on the fuel gauge?", o:["0–200 lbs","200–1,500 lbs","1,500–2,500 lbs","0–1,500 lbs"], c:1, src:"Fig. 5-1 Instrument Markings, p. 5-5/5-6"},
+              {id:"l43", q:"What is the PRECAUTIONARY fuel quantity range shown on the fuel gauge?", o:["0–200 lbs","200–500 lbs","1,500–2,000 lbs","0–500 lbs"], c:0, src:"Fig. 5-1 Instrument Markings, p. 5-5/5-6"},
+              {id:"l44", q:"What autorotation (power-off) rotor RPM percentage is authorized for maintenance test pilots during autorotational overspeed checks?", o:["105%","110%","120%","130%"], c:2, src:"§5.6.2, p. 5-4"},
+              {id:"l45", q:"What does a YELLOW instrument marking indicate?", o:["Safe or normal operating range","A range requiring special attention","A range that is always prohibited","A calibration reference only"], c:1, src:"§5.5, p. 5-4"},
+              {id:"l46", q:"Is law enforcement / police aerial surveillance an approved special-purpose operation for this restricted-category aircraft?", o:["Yes, without restriction","Yes, with FAA waiver only","No, not an approved operation","Only during agricultural missions"], c:2, src:"§5.2.5, p. 5-3"},
+              {id:"l47", q:"Is medical evacuation (medevac) / EMS an approved special-purpose operation for this restricted-category aircraft?", o:["Yes, always","Yes, but only at night","No, not an approved operation","Only with a second pilot"], c:2, src:"§5.2.5, p. 5-3"},
+              {id:"l48", q:"What is the continuous operating range for engine oil temperature?", o:["-50°C to 105°C","-50°C to 135°C","0°C to 135°C","-50°C to 150°C"], c:1, src:"Fig. 5-2, p. 5-7/5-8"},
+              {id:"l49", q:"What is the 30-minute limit range for engine oil temperature?", o:["120°C to 135°C","125°C to 145°C","135°C to 150°C","140°C to 160°C"], c:2, src:"Fig. 5-2, p. 5-7/5-8"},
+              {id:"l50", q:"What is the normal operating range for -700 engine oil pressure?", o:["22–26 psi","26–100 psi","100–120 psi","30–65 psi"], c:1, src:"Fig. 5-2, p. 5-7"},
+              {id:"l51", q:"What is the minimum required engine oil pressure at or above 90% Ng?", o:["22 psi","26 psi","35 psi","45 psi"], c:2, src:"Fig. 5-2, p. 5-7"},
+              {id:"l52", q:"What is the continuous main transmission oil temperature limit shown on the instrument marking?", o:["-50°C to 105°C","-50°C to 120°C","0°C to 105°C","-50°C to 140°C"], c:0, src:"Fig. 5-2, p. 5-10"},
+              {id:"l53", q:"Is single-engine operation permitted with the gust lock engaged?", o:["No, prohibited under all conditions","Yes, at IDLE only, by authorized pilots","Yes, up to 50% torque","Only during maintenance runs"], c:1, src:"§5.38 b, p. 5-20"},
+              {id:"l54", q:"If use is required, before what maximum forward airspeed must the landing light be extended?", o:["100 KIAS","130 KIAS","145 KIAS","180 KIAS"], c:1, src:"§5.19 h(1), p. 5-14"},
+              {id:"l55", q:"If use is required, before what maximum forward airspeed must the searchlight be extended?", o:["80 KIAS","100 KIAS","130 KIAS","180 KIAS"], c:1, src:"§5.19 h(2), p. 5-14"},
+              {id:"l56", q:"What is the maximum airspeed with one SAS channel inoperative?", o:["140 KIAS","150 KIAS","170 KIAS","180 KIAS"], c:2, src:"§5.19 f(1), p. 5-14"},
+              {id:"l57", q:"What is the maximum airspeed with two SAS channels inoperative (non-IMC)?", o:["120 KIAS","140 KIAS","150 KIAS","170 KIAS"], c:2, src:"§5.19 f(2), p. 5-14"},
+              {id:"l58", q:"What is the maximum airspeed with one hydraulic system inoperative?", o:["140 KIAS","150 KIAS","170 KIAS","180 KIAS"], c:2, src:"§5.19 g(1), p. 5-14"},
+              {id:"l59", q:"What is the maximum airspeed with two hydraulic systems inoperative in IMC?", o:["120 KIAS","140 KIAS","150 KIAS","170 KIAS"], c:1, src:"§5.19 g(3), p. 5-14", ifr:true},
+              {id:"l60", q:"Cabin doors may be fully open up to what airspeed with soundproofing installed aft of station 379?", o:["80 KIAS","100 KIAS","120 KIAS","145 KIAS"], c:1, src:"§5.20 a(1), p. 5-14"},
+              {id:"l61", q:"Cabin doors may be fully open up to what airspeed with soundproofing removed aft of station 379 (or properly secured)?", o:["100 KIAS","120 KIAS","145 KIAS","170 KIAS"], c:2, src:"§5.20 a(2), p. 5-14"},
+              {id:"l62", q:"Gunner's window(s) may be fully open up to what maximum airspeed?", o:["120 KIAS","145 KIAS","170 KIAS","193 KIAS"], c:2, src:"§5.20 b, p. 5-14"},
+              {id:"l63", q:"Is intentional flight into severe turbulence permitted?", o:["Yes, with reduced airspeed","Yes, below 10,000 ft","No, prohibited","Only without a sling load"], c:2, src:"§5.33 a, p. 5-19"},
+              {id:"l64", q:"Is flight with only one cockpit door or window removed (not both) permitted?", o:["Yes, without restriction","Yes, but airspeed limited to 100 KIAS","No, prohibited","Only in day VFR"], c:2, src:"§5.20 d, p. 5-14/5-15"},
+              {id:"l65", q:"With cockpit doors/windows removed, the sideslip envelope is limited to what value?", o:["Max 1 ball width","Max 2 ball width","No sideslip permitted","Max half ball width"], c:0, src:"§5.20 d, p. 5-14/5-15"},
+              {id:"l66", q:"With manual stabilator control available, at speeds below 40 KIAS the stabilator shall be set to:", o:["0°","Full down","Full up","Neutral trail"], c:1, src:"§5.21 a(1), p. 5-14.1"},
+              {id:"l67", q:"With manual stabilator control available, at speeds above 40 KIAS the stabilator shall be set to:", o:["Full down","0°","Full up","Depends on gross weight"], c:1, src:"§5.21 a(2), p. 5-14.1"},
+              {id:"l68", q:"If manual stabilator control is NOT available, what is the maximum autorotation airspeed under any circumstance?", o:["100 KIAS","120 KIAS","130 KIAS","150 KIAS"], c:1, src:"§5.21 b, p. 5-14.1"},
+              {id:"l69", q:"Above what airspeed should abrupt, full pedal inputs be avoided to prevent excess tail rotor system loading?", o:["60 KIAS","80 KIAS","100 KIAS","120 KIAS"], c:1, src:"§5.23.3.1, p. 5-16"},
+              {id:"l70", q:"When a PRI SERVO PRESS caution appears, bank angle shall be limited to:", o:["20°","30°","45°","60°"], c:1, src:"§5.23.3.4, p. 5-16"},
+              {id:"l71", q:"What is the maximum rearward flight speed with a sling load attached?", o:["25 kt","30 kt","35 kt","40 kt"], c:2, src:"§5.23.3.2, p. 5-16"},
+              {id:"l72", q:"At a gross weight of 16,825 lbs or less, what is the maximum touchdown sink rate on level terrain?", o:["360 fpm","480 fpm","540 fpm","600 fpm"], c:2, src:"§5.24, p. 5-16"},
+              {id:"l73", q:"At a gross weight of 16,825 lbs or less, what is the maximum touchdown sink rate on slopes?", o:["180 fpm","300 fpm","360 fpm","540 fpm"], c:2, src:"§5.24, p. 5-16"},
+              {id:"l74", q:"At a gross weight above 16,825 lbs, what is the maximum touchdown sink rate on level terrain?", o:["180 fpm","300 fpm","360 fpm","540 fpm"], c:1, src:"§5.24, p. 5-16"},
+              {id:"l75", q:"What is the base nose-up/wheel-up slope landing limit, no skis, before any wind correction?", o:["10°","12°","15°","18°"], c:2, src:"§5.26 a, p. 5-17"},
+              {id:"l76", q:"By how many degrees must the slope landing limit be reduced for every 5 knots of wind?", o:["1°","2°","3°","5°"], c:1, src:"§5.26 a, p. 5-17"},
+              {id:"l77", q:"Downslope (6° nose-down) landings are prohibited with a tailwind greater than what speed?", o:["10 kt","12 kt","15 kt","20 kt"], c:2, src:"§5.26 b, p. 5-17"},
+              {id:"l78", q:"What liquid water content (LWC) range defines 'Moderate' icing severity?", o:["0 to 0.25 g/m³","0.25 to 0.5 g/m³","0.5 to 1.0 g/m³","Greater than 1.0 g/m³"], c:2, src:"§5.28, p. 5-18"},
+              {id:"l79", q:"At or below what ambient temperature, with visible moisture present, can icing occur?", o:["0°C (32°F)","4°C (39°F)","10°C (50°F)","-4°C (25°F)"], c:1, src:"§5.28 a, p. 5-18"},
+              {id:"l80", q:"Which blade coating authorizes flight into icing conditions?", o:["Blade erosion kit tape","HONTEK Advanced Erosion Protection Coating","Standard factory paint","EIBF coating"], c:1, src:"§5.28, Note, p. 5-18"},
+              {id:"l81", q:"Helicopters equipped with which item are prohibited from flight into icing conditions?", o:["HONTEK coating","Blade deice kit","Blade erosion kit tape","Pitot heat"], c:2, src:"§5.28 d, p. 5-18"}
+            ]
+          },
+          {
+            id: "emergency",
+            label: "Emergency Procedures",
+            questions: [
+              {id:"e01", q:"What does the term LAND AS SOON AS POSSIBLE mean in the emergency procedures?", o:["Land at a suitable landing area when convenient","Land at the nearest suitable landing area without delay","Continue to the planned destination at reduced power","Land within 30 minutes"], c:1, src:"§9.4 a, p. 9-1"},
+              {id:"e02", q:"What does the term LAND AS SOON AS PRACTICABLE mean?", o:["Land at the nearest open field immediately","Land at a suitable landing area, with less urgency than 'as soon as possible'","Return to the departure airfield only","Continue the mission and land at destination"], c:1, src:"§9.4 b, p. 9-1"},
+              {id:"e03", q:"What does the term AUTOROTATE mean in the emergency procedures?", o:["Reduce collective to idle only","Adjust flight controls as necessary to establish an autorotational descent and landing","Engage the automatic stabilizer system","Shut down both engines simultaneously"], c:1, src:"§9.4 c, p. 9-1"},
+              {id:"e04", q:"What does the term ESTABLISH SINGLE-ENGINE AIRSPEED mean?", o:["Reduce airspeed to zero for a hover landing","Maneuver to an appropriate airspeed allowing continued flight under partial power to a suitable recovery area","Increase airspeed to Vne","Shut down the affected engine immediately"], c:1, src:"§9.4 d, p. 9-1"},
+              {id:"e05", q:"What does the term EMER ENG SHUTDOWN mean?", o:["Reducing engine power to idle","Engine shutdown without delay","Restarting the engine using the APU","Switching engine control to LOCKOUT"], c:1, src:"§9.4 e, p. 9-1"},
+              {id:"e06", q:"What does the term LOCKOUT mean?", o:["Locking the flight controls on the ground","Manual control of engine RPM, bypassing the ECU/DEC/EDECU","Disabling the fuel boost pumps","Securing the rotor brake"], c:1, src:"§9.4 f, p. 9-2"},
+              {id:"e07", q:"Which three emergencies are specifically named as requiring immediate, instinctive pilot action?", o:["Fuel filter bypass, battery fault, pitot heat failure","Dual-engine failure, engine fire in flight, loss of tail rotor thrust","Generator failure, chip caution, low fuel","Lightning strike, smoke in cabin, AHRS failure"], c:1, src:"§9.2 Note, p. 9-1"},
+              {id:"e08", q:"What color are the emergency exit release handles?", o:["Red and white striped","Solid red","Yellow and black striped","Solid yellow"], c:2, src:"§9.5, p. 9-2"},
+              {id:"e09", q:"How many hand-held fire extinguishers are carried as portable emergency equipment?", o:["One","Two","Three","Four"], c:1, src:"§9.6, p. 9-2"},
+              {id:"e10", q:"How many first aid kits are carried as portable emergency equipment?", o:["One","Two","Three","Four"], c:2, src:"§9.6, p. 9-2"},
+              {id:"e11", q:"Attempting an engine restart in flight using a crossbleed start could cause what power loss on the operating engine?", o:["Up to 8% TRQ","Up to 12% TRQ","Up to 18% TRQ","Up to 25% TRQ"], c:2, src:"§9.11, p. 9-6"},
+              {id:"e12", q:"What is the recommended airspeed for a dual-engine autorotation?", o:["60 KIAS","70 KIAS","80 KIAS","100 KIAS"], c:2, src:"§9.13, p. 9-7"},
+              {id:"e13", q:"Why is autorotation below 80 knots not recommended?", o:["Rotor RPM decays too quickly","Deceleration does not effectively arrest the rate of descent","The stabilator cannot be trimmed","Tail rotor authority is lost"], c:1, src:"§9.13, p. 9-7"},
+              {id:"e14", q:"For maximum glide distance after a dual-engine failure in clean configuration, what airspeed and rotor RPM should be maintained?", o:["80 KIAS and 100% RPM R","110 KIAS and 100% RPM R","130 KIAS and 100% RPM R","110 KIAS and 90% RPM R"], c:1, src:"§9.13 / Fig. 9-4, p. 9-7/9-10"},
+              {id:"e15", q:"In the high-drag configuration, what airspeed gives maximum autorotative glide distance?", o:["80 KIAS","90 KIAS","100 KIAS","110 KIAS"], c:2, src:"Fig. 9-5, p. 9-11"},
+              {id:"e16", q:"During an autorotative touchdown, pitch attitudes up to approximately what angle normally result in adequate deceleration and a safe landing?", o:["15°","20°","25°","30°"], c:2, src:"§9.13, p. 9-7"},
+              {id:"e17", q:"When shutting down a malfunctioning engine in flight, the ENG POWER CONT lever should be retarded from FLY to IDLE over a minimum of how many seconds while monitoring engine instruments?", o:["2 seconds","3 seconds","5 seconds","10 seconds"], c:2, src:"§9.7 Warning, p. 9-6"},
+              {id:"e18", q:"A dual generator/converter failure opens both engine anti-ice valves, reducing maximum available torque by how much on the -700 engine?", o:["10%","16%","18%","22%"], c:1, src:"§9.7 / §9.26.1, p. 9-6/9-18.1"},
+              {id:"e19", q:"...and by how much on the 701C/701D/CC engine?", o:["12%","16%","18%","20%"], c:2, src:"§9.7 / §9.26.1, p. 9-6/9-18.1"},
+              {id:"e20", q:"Following a lightning strike affecting engine control, the pilot should reduce airspeed to approximately what value if practical?", o:["60 KIAS","80 KIAS","100 KIAS","120 KIAS"], c:1, src:"§9.21, p. 9-14"},
+              {id:"e21", q:"A complete loss of tail rotor thrust (gearbox or drive shaft failure) causes the nose to yaw in which direction, regardless of airspeed?", o:["Left","Right","No yaw occurs","Depends on airspeed"], c:1, src:"§9.22, p. 9-15"},
+              {id:"e22", q:"With both tail rotor control cables failed, trimmed flight is possible at approximately what airspeed range?", o:["10 to 100 KIAS","25 to 145 KIAS","40 to 120 KIAS","50 to 170 KIAS"], c:1, src:"§9.22.3 b, p. 9-16"},
+              {id:"e23", q:"With both tail rotor control cables failed, the centering spring positions the tail rotor servo linkage to provide approximately how many degrees of pitch?", o:["5°","10.5°","15°","20°"], c:1, src:"§9.22.3 b, p. 9-16"},
+              {id:"e24", q:"If both the No. 1 hydraulic pump and backup pump fail, resulting in an unpressurized tail-rotor servo, a roll-on landing at approximately what airspeed is required?", o:["25 KIAS","40 KIAS","60 KIAS","80 KIAS"], c:1, src:"§9.22.6 / §9.27.4, p. 9-16/9-18.3"},
+              {id:"e25", q:"A hardover failure of the yaw boost servo can increase pedal control forces by as much as how many pounds?", o:["100 lbs","150 lbs","200 lbs","250 lbs"], c:3, src:"§9.22.5, p. 9-16"},
+              {id:"e26", q:"A hardover or power piston failure of the collective boost servo can increase control forces by as much as how many pounds?", o:["100 lbs","150 lbs","200 lbs","250 lbs"], c:1, src:"§9.27.9, p. 9-19"},
+              {id:"e27", q:"A hardover failure of the pitch boost servo increases longitudinal cyclic control forces by approximately how many pounds?", o:["10 lbs","20 lbs","50 lbs","100 lbs"], c:1, src:"§9.27.10, p. 9-19"},
+              {id:"e28", q:"What is the maximum force required to override a jammed yaw trim actuator's slip clutch?", o:["13 lbs","40 lbs","80 lbs","120 lbs"], c:2, src:"§9.29.6, p. 9-21"},
+              {id:"e29", q:"What is the maximum force required to override a jammed roll trim actuator's slip clutch?", o:["13 lbs","40 lbs","80 lbs","120 lbs"], c:0, src:"§9.29.6, p. 9-21"},
+              {id:"e30", q:"A decrease in %RPM R from 100% to below what value, combined with an increase in torque and no engine malfunction, may indicate a main transmission planetary carrier failure?", o:["99%","96%","92%","88%"], c:1, src:"§9.22.10, p. 9-17"},
+              {id:"e31", q:"What airspeed should be used to help eliminate smoke or fumes from the cockpit/cabin?", o:["60 KIAS or less","80 KIAS or less","100 KIAS or less","120 KIAS or less"], c:1, src:"§9.24, p. 9-18"},
+              {id:"e32", q:"With only battery power available (80% charged), approximately how long does a NiCad battery last during the day?", o:["14 minutes","22 minutes","30 minutes","38 minutes"], c:1, src:"§9.26.3 Note, p. 9-18.2"},
+              {id:"e33", q:"...and a SLAB battery, during the day?", o:["22 minutes","30 minutes","38 minutes","45 minutes"], c:2, src:"§9.26.3 Note, p. 9-18.2"},
+              {id:"e34", q:"Before ditching with power on, what must be done to the doors prior to entering the water?", o:["All doors remain closed and latched","Cockpit doors jettisoned and cabin doors opened","Only cabin doors jettisoned","Doors are irrelevant to the procedure"], c:1, src:"§9.28.2, p. 9-19"},
+              {id:"e35", q:"Which SAS channel lacks diagnostic capability, so a single-component failure is not accompanied by a failure/advisory indication?", o:["SAS 1","SAS 2","Both SAS 1 and SAS 2","Neither — both always alert"], c:0, src:"§9.29.1, p. 9-20"},
+              {id:"e36", q:"Following a stabilator AUTO mode failure, approximately how far can the failed position vary from the ideal programmed position at 30 KIAS?", o:["4°","7°","10°","15°"], c:2, src:"§9.30, p. 9-21"},
+              {id:"e37", q:"If the stabilator AUTO mode repeatedly disengages, flight above what airspeed is prohibited while in AUTO mode?", o:["50 KIAS","60 KIAS","70 KIAS","90 KIAS"], c:2, src:"§9.30 Warning, p. 9-22"},
+              {id:"e38", q:"For an uncommanded nose-up pitch attitude above 140 KIAS, approximately how much collective reduction (with forward cyclic) is used to arrest the pitch rate?", o:["1 inch","3 inches","6 inches","half travel"], c:1, src:"§9.31 d, p. 9-23"},
+              {id:"e39", q:"An HSI heading deviation of more than how many degrees from the standby magnetic compass requires switching AHRS to DG mode and manually updating heading?", o:["5°","10°","15°","20°"], c:1, src:"§9.31A, p. 9-24"},
+              {id:"e40", q:"What single switch action is used to jettison an external load in an emergency?", o:["Pull the ENG EMER OFF handle","Press the CARGO REL or HOOK EMER REL switch","Press the POWER ON RESET switch","Set the FPS switch to Off"], c:1, src:"§9.32, p. 9-25"},
+              {id:"e41", q:"Per the single-engine failure general warning, what should be considered when power available is marginal or less?", o:["Increasing rotor RPM to maximum","Jettisoning external stores and turning off engine anti-ice/cockpit heater","Engaging the autopilot immediately","Reducing airspeed to zero"], c:1, src:"§9.9 Warning, p. 9-6"},
+              {id:"e42", q:"During an ECU/DEC/EDECU low-side failure, if %RPM R reduces from 100% to what range during steady flight, %TRQ 1 and 2 should be checked?", o:["99 to 100%","95 to 96%","90 to 91%","85 to 86%"], c:1, src:"§9.14, p. 9-12"},
+              {id:"e43", q:"During a torque split between engines, what is the -700 engine's TGT limiter value that should not be exceeded?", o:["810°C","850°C","875°C","901°C"], c:1, src:"§9.17, p. 9-13"},
+              {id:"e44", q:"A load demand system malfunction on the ground is indicated by Ng being how much higher than normal?", o:["1% to 2%","3% to 4%","5% to 6%","7% to 8%"], c:1, src:"§9.17A, p. 9-13"},
+              {id:"e45", q:"An engine compressor stall is normally recognized by which indication?", o:["A noticeable bang or popping noise and possible aircraft yaw","A gradual, unnoticeable power loss","A sudden drop in cabin temperature","Illumination of the BATTERY TEMP light"], c:0, src:"§9.18, p. 9-14"},
+              {id:"e46", q:"For a #1 or #2 OIL FLTR BYPASS caution, what is the corrective action for the affected engine's throttle?", o:["Advance to FLY","Retard, to reduce pressure","Move to LOCKOUT","Close completely and shut down"], c:1, src:"§9.19, p. 9-14"},
+              {id:"e47", q:"A complete engine high-speed shaft failure is accompanied by what indication on the affected engine?", o:["A gradual increase in TGT only","A sudden %TRQ decrease to zero","An immediate NII decrease to zero","No cockpit indication at all"], c:1, src:"§9.20, p. 9-14"},
+              {id:"e48", q:"If the BATTERY FAULT caution appears, the BATT switch may be cycled OFF then ON no more than how many times?", o:["Once","Twice","Three times","Five times"], c:1, src:"§9.26.4, p. 9-18.2"},
+              {id:"e49", q:"Flashing LFT or RT PITOT HEAT and MASTER cautions indicate what condition?", o:["A minor, inconsequential fault","Failure of a 5 Vdc power supply in the relay panel — do not fly the helicopter","Normal operation during self-test","Low battery charge only"], c:1, src:"§9.26.6, p. 9-18.2"},
+              {id:"e50", q:"During Loss of Tail Rotor Thrust in Cruise Flight, autorotation airspeed should be maintained at or above what value?", o:["60 KIAS","70 KIAS","80 KIAS","90 KIAS"], c:2, src:"§9.22.1, p. 9-15"}
+            ]
+          },
+          {
+            id: "normal",
+            label: "Normal Procedures",
+            questions: [
+              {id:"n01", q:"What is the minimum required indication on the APU accumulator pressure gage during the interior cabin check?", o:["2,200 psi","2,500 psi","2,800 psi","3,200 psi"], c:2, src:"§8.13, p. 8-5"},
+              {id:"n02", q:"Below what outside air temperature is the cold weather control exercise required after starting the APU?", o:["0°C (32°F)","-17°C (1°F)","-25°C (-13°F)","-40°C (-40°F)"], c:1, src:"§8.39.2, p. 8-21"},
+              {id:"n03", q:"During Engine Runup, the droop stops should be checked out at what rotor RPM range?", o:["60% to 65%","70% to 75%","80% to 85%","90% to 95%"], c:1, src:"§8.21, p. 8-11"},
+              {id:"n04", q:"What is the minimum collective friction that should be used to prevent pilot-induced collective oscillations?", o:["1 pound","3 pounds","5 pounds","10 pounds"], c:1, src:"§8.18 / §8.36.3, p. 8-12/8-19"},
+              {id:"n05", q:"Before takeoff, the altimeter should be set to what value?", o:["29.42 inches Hg","29.72 inches Hg","29.92 inches Hg","30.12 inches Hg"], c:2, src:"§8.19, p. 8-14"},
+              {id:"n06", q:"Fuel boost pump control switches shall remain on for how long after pressurized fuel transfer operations have ceased?", o:["5 minutes","10 minutes","15 minutes","20 minutes"], c:1, src:"§8.19, p. 8-12"},
+              {id:"n07", q:"During the Anti-Ice Bleed and Start Valve Check, TGT must increase by at least how much, but less than 110°C?", o:["10°C","20°C","30°C","40°C"], c:2, src:"§8.20, p. 8-13"},
+              {id:"n08", q:"The ENG INLET ANTI-ICE advisory appears after the inlet fairing temperature reaches what value, if OAT is less than 4°C (39°F)?", o:["73°C (163°F)","83°C (181°F)","93°C (199°F)","103°C (217°F)"], c:2, src:"§8.20, p. 8-13"},
+              {id:"n09", q:"A malfunctioning engine anti-ice and engine inlet anti-ice system may result in power losses of as much as what percentage of maximum torque available at 30-minute TGT demands?", o:["20%","30%","40%","50%"], c:2, src:"§8.20, p. 8-13/8-14"},
+              {id:"n10", q:"Before moving the ENG POWER CONT lever to OFF, the engine must be cooled for how long at an Ng speed of 90% or less?", o:["1 minute","2 minutes","5 minutes","10 minutes"], c:1, src:"§8.31, p. 8-16.2"},
+              {id:"n11", q:"If an engine is shut down from a high power setting (above 90%) without the required cooling period, a restart should be done within how long after shutdown?", o:["2 minutes","5 minutes","10 minutes","15 minutes"], c:1, src:"§8.31, p. 8-16.2"},
+              {id:"n12", q:"If a restart cannot be done within the required time after an uncooled high-power shutdown, how long should the engine be allowed to cool before attempting a restart?", o:["1 hour","2 hours","4 hours","8 hours"], c:2, src:"§8.31, p. 8-16.2"},
+              {id:"n13", q:"During shutdown, the droop stops should be verified in at about what rotor RPM?", o:["40% RPM R","50% RPM R","60% RPM R","70% RPM R"], c:1, src:"§8.31, p. 8-16.1"},
+              {id:"n14", q:"During shutdown, if TGT TEMP rises above what value, the start button should be pressed and the ENG POWER CONT lever pulled after TGT drops below that value?", o:["450°C","500°C","538°C","575°C"], c:2, src:"§8.31, p. 8-16.2"},
+              {id:"n15", q:"If ground resonance occurs and the helicopter cannot be made airborne, what should be done?", o:["Increase collective and add power","Reduce collective, ENG POWER CONT levers OFF, apply wheel brakes","Immediately apply full aft cyclic","Increase rotor RPM to maximum"], c:1, src:"§8.35, p. 8-18"},
+              {id:"n16", q:"A mild vibration is typically felt during approach or slow flight as airspeed reaches approximately what value?", o:["10 to 12 KIAS","17 to 20 KIAS","25 to 30 KIAS","35 to 40 KIAS"], c:1, src:"§8.34, p. 8-18"},
+              {id:"n17", q:"Pitot heat and anti-ice shall be turned on during operations in visible moisture with ambient temperature at or below what value?", o:["0°C (32°F)","4°C (39°F)","10°C (50°F)","15°C (59°F)"], c:1, src:"§8.25, p. 8-15"},
+              {id:"n18", q:"Landing light and searchlight have less than how much ground clearance when extended?", o:["6 inches","1 foot","2 feet","3 feet"], c:1, src:"§8.23, p. 8-15"},
+              {id:"n19", q:"Without special winterization, the basic helicopter with normal servicing can operate at temperatures down to what value?", o:["-25°C (-13°F)","-34°C (-29°F)","-40°C (-40°F)","-54°C (-65°F)"], c:1, src:"§8.39, p. 8-20"},
+              {id:"n20", q:"Maneuvers that rapidly load the rotor system with no collective input can result in transient rotor droop as low as what value?", o:["85%","88%","92%","95%"], c:2, src:"§8.37, p. 8-19"},
+              {id:"n21", q:"To minimize transient rotor droop during approach and landing, what torque range should be maintained?", o:["5% to 10%","15% to 20%","25% to 30%","35% to 40%"], c:1, src:"§8.37, p. 8-19"},
+              {id:"n22", q:"For moderate turbulence, airspeed should be limited to the MAX RANGE airspeed or what value, whichever is less?", o:["Vne minus 5 knots","Vne minus 15 knots","Vne minus 25 knots","Vne minus 35 knots"], c:1, src:"§8.41.2, p. 8-23"},
+              {id:"n23", q:"In turbulent air, airspeed indication may vary by as much as how many knots?", o:["10 KIAS","20 KIAS","30 KIAS","40 KIAS"], c:3, src:"§8.41.2, p. 8-23"},
+              {id:"n24", q:"If icing conditions are encountered and the torque required increases by what percentage above level flight, normal autorotational rotor RPM may not be possible?", o:["10%","20%","30%","40%"], c:1, src:"§8.41.4, p. 8-23"},
+              {id:"n25", q:"With an operating blade deice system in icing conditions, a recurring torque increase of up to what value per engine may be experienced due to ice buildup?", o:["8%","14%","20%","26%"], c:1, src:"§8.41.4, p. 8-23"},
+              {id:"n26", q:"When attaching tiedowns, main rotor blade tips shall not be deflected more than how far below normal droop position?", o:["3 inches","6 inches","9 inches","12 inches"], c:1, src:"§8.10, p. 8-4"},
+              {id:"n27", q:"The pilot shall make a logbook entry anytime the helicopter is operated within how many miles of volcanic activity?", o:["100 miles","150 miles","200 miles","250 miles"], c:2, src:"§8.42, p. 8-24"},
+              {id:"n28", q:"The pilot shall make a logbook entry anytime the helicopter is operated within how many miles of salt water?", o:["5 miles","10 miles","20 miles","50 miles"], c:1, src:"§8.42, p. 8-24"},
+              {id:"n29", q:"If droop stops become iced and fail to return to the static position, the main rotor blades may droop to within what distance of the ground during shutdown?", o:["2 feet","4 feet","6 feet","8 feet"], c:1, src:"§8.41.6, p. 8-24"},
+              {id:"n30", q:"During the Stabilator Check, the STAB POS indicator should be between what values (DN)?", o:["24° and 32°","34° and 42°","44° and 52°","54° and 62°"], c:1, src:"§8.20, p. 8-9"},
+              {id:"n31", q:"During the Stabilator Check, pressing the TEST button should move the STAB POS indicator up by how much?", o:["2° to 5°","5° to 12°","12° to 20°","20° to 28°"], c:1, src:"§8.20, p. 8-9"},
+              {id:"n32", q:"Using the MAN SLEW switch UP during the Stabilator Check, the STAB POS indicator should read approximately what value?", o:["0° to 2°","6° to 10°","15° to 20°","25° to 30°"], c:1, src:"§8.20, p. 8-9"},
+              {id:"n33", q:"During the ice rate meter test, the meter should move to zero within how long after pressing the PRESS TO TEST button?", o:["30 seconds","50 seconds","75 seconds","100 seconds"], c:2, src:"§8.19, p. 8-7"},
+              {id:"n34", q:"During the ice rate meter test, the ICE DETECTED caution and MASTER CAUTION should appear how many seconds into the test?", o:["5 to 10 seconds","15 to 20 seconds","25 to 30 seconds","35 to 40 seconds"], c:1, src:"§8.19, p. 8-7"},
+              {id:"n35", q:"During the flight controls check, collective and pedals should be moved through their full range in no less than how many seconds?", o:["2 seconds","5 seconds","8 seconds","12 seconds"], c:1, src:"§8.18, p. 8-8"},
+              {id:"n36", q:"During the flight controls check, there should be no more than how many inches of freeplay in the controls?", o:["0.5 inches","1 inch","1.5 inches","2 inches"], c:2, src:"§8.18, p. 8-8"},
+              {id:"n37", q:"During the hydraulic leak test, the BACK-UP PUMP ON advisory disappears after approximately how long?", o:["30 seconds","60 seconds","90 seconds","120 seconds"], c:2, src:"§8.18, p. 8-11"},
+              {id:"n38", q:"The cold weather control exercise requires cycling the collective for how long at temperatures between -43°C and -54°C?", o:["1 minute","2 minutes","5 minutes","10 minutes"], c:2, src:"§8.39.2, p. 8-21"},
+              {id:"n39", q:"During an extreme cold weather start (near -54°C), oil pressure may remain at zero for the first 20 to 30 seconds; the start should be aborted if oil pressure does not register within how long?", o:["30 seconds","1 minute","2 minutes","5 minutes"], c:1, src:"§8.39.4, p. 8-22"},
+              {id:"n40", q:"At ground ambient temperatures at or below 0°C (32°F), the engine should be run at idle until oil pressure is within limits; this normally takes about how long?", o:["2 minutes","5 minutes","10 minutes","15 minutes"], c:1, src:"§8.39.4, p. 8-22"},
+              {id:"n41", q:"During engine start, what caution must be verified NOT to appear before the engine is started?", o:["GUST LOCK caution","FUEL BOOST caution","OIL PRESSURE caution","GEN caution"], c:0, src:"§8.20, p. 8-9"},
+              {id:"n42", q:"Before starting engines, the copilot's collective should be:", o:["Full down and frictioned","Extended and locked","Removed entirely","Centered with friction off"], c:1, src:"§8.18, p. 8-8"},
+              {id:"n43", q:"During the shoulder harness lock check, rapidly extending the harness with the lever in the aft position should engage what?", o:["The manual lock only","The inertia reel auto lock","The parking brake interlock","The collective down-lock"], c:1, src:"§8.18, p. 8-8"},
+              {id:"n44", q:"Prolonged hovering in hot weather (35°C/95°F) at higher gross weight may cause transmission oil temperature to rise into what range?", o:["The green (normal) range","The yellow (precautionary) range","The red (limit) range","No measurable increase occurs"], c:1, src:"§8.40.1, p. 8-22"},
+              {id:"n45", q:"What is checked using a dipstick during the exterior check of the main transmission and APU?", o:["Hydraulic fluid level","Oil level","Fuel quantity","Coolant level"], c:1, src:"§8.12, p. 8-6"},
+              {id:"n46", q:"During the main rotor system exterior check, BIM indicators should show what color for a safe indication?", o:["Red","Yellow","Green","Blue"], c:1, src:"§8.12, p. 8-6"},
+              {id:"n47", q:"Lightning strike risk is discussed under which chapter section, tied to thunderstorm operations?", o:["8.39 Cold Weather Operation","8.40 Desert and Hot Weather Operation","8.41.1 Thunderstorm Operation","8.42 Flight Near Salt Water"], c:2, src:"§8.41.1, p. 8-23"},
+              {id:"n48", q:"Compressor stalls encountered in flight are normally recognized by which combination of indications?", o:["A noticeable bang or popping noise and possible aircraft yaw","A gradual, unnoticeable power loss only","Complete loss of all engine instruments","A steady rise in fuel pressure"], c:0, src:"§8.41.5, p. 8-24"},
+              {id:"n49", q:"In extreme air temperature environments (e.g., near intense fires or volcanic activity), rapid engine inlet air temperature changes increase the probability of what condition?", o:["Compressor stalls","Battery overheat","Hydraulic leaks","Static discharge"], c:0, src:"§8.41.5, p. 8-24"},
+              {id:"n50", q:"What is the recommended action if severe vibration develops from asymmetric ice shedding when the blade deice system is not operating?", o:["Land immediately regardless of conditions","Vibrations normally subside after 30 to 60 seconds as ice sheds from other blades","Shut down the affected engine immediately","Increase rotor RPM to 110%"], c:1, src:"§8.41.5, p. 8-24"}
+            ]
+          },
+          {
+            id: "performance",
+            label: "Performance",
+            questions: [
+              {id:"p01", q:"Chapter 7 performance data applies to helicopters equipped with which engine?", o:["T700-GE-700","T700-GE-701C","T700-GE-701D/CC","PT6T-3BE"], c:0, src:"§7.1, p. 7-1"},
+              {id:"p02", q:"Performance data for the T700-GE-701C and T700-GE-701D/CC engines is contained in which chapter?", o:["Chapter 6","Chapter 7A","Chapter 8","Chapter 9"], c:1, src:"§7.1, p. 7-1"},
+              {id:"p03", q:"Which document may be used in lieu of Figures 7-4 and 7-5 to obtain Maximum Hover Weight and Torque Required to Hover?", o:["The Weight and Balance chart in Chapter 6","The condensed checklist, TM 1-1520-237-CL","The Emergency Procedures chapter","The Log of Revisions"], c:1, src:"§7.1, p. 7-1"},
+              {id:"p04", q:"Weights above 22,000 pounds shown as dashed-line data on performance charts are limited to what type of mission?", o:["Training missions only","Ferry missions requiring an Airworthiness Release","External load missions only","Night missions only"], c:1, src:"§7.5.1, p. 7-2"},
+              {id:"p05", q:"Which of the following is NOT one of the three data-basis categories used on performance charts?", o:["Flight test data","Calculated data","Estimated data","Simulated data"], c:3, src:"§7.5.2, p. 7-2"},
+              {id:"p06", q:"The 'clean' configuration used as the basis for performance charts assumes which equipment is fitted?", o:["External cargo hook only, nothing else","Fixed ESSS provisions, rotor deice, IR jammer/chaff mounts, HIRSS with baffles, and wire strike protection","Full ESSS with 230-gallon tanks installed","No fixed equipment of any kind"], c:1, src:"§7.7, p. 7-2"},
+              {id:"p07", q:"The 'high drag' performance data basis assumes the ESSS system installed with what auxiliary tanks?", o:["150-gallon tanks","230-gallon tanks on outboard pylons","300-gallon tanks","450-gallon tanks"], c:1, src:"§7.8, p. 7-3"},
+              {id:"p08", q:"According to Chapter 7, how significant is the change in fuel flow and torque available when using JP-5 or JP-8 instead of JP-4?", o:["It is insignificant","It reduces torque available by 15%","It reduces torque available by 25%","JP-5/JP-8 cannot be used at all"], c:0, src:"§7.3, p. 7-2"},
+              {id:"p09", q:"If an operating limit is exceeded during a performance-critical maneuver, what should be entered on DA Form 2408-13-1?", o:["Nothing, this is not required for performance limits","The maximum value and time above the limit","Only the pilot's name","The aircraft serial number only"], c:1, src:"§7.4, p. 7-2"},
+              {id:"p10", q:"What is the primary purpose of the performance chapter, beyond mission planning?", o:["To replace the Limitations chapter entirely","To allow monitoring of instruments and systems for malfunction by comparing actual vs. planned performance","To provide weight and balance data","To list emergency procedures"], c:1, src:"§7.6, p. 7-2"}
+            ]
+          },
+          {
+            id: "weightbalance",
+            label: "Weight & Balance",
+            questions: [
+              {id:"w01", q:"How far forward of the main rotor centroid is the helicopter's horizontal reference datum line?", o:["241.2 inches","301.2 inches","341.2 inches","381.2 inches"], c:2, src:"§6.1, p. 6-1"},
+              {id:"w02", q:"Into how many compartments (A through F) is the fuselage divided for weight and balance purposes?", o:["Four","Five","Six","Eight"], c:2, src:"§6.15, p. 6-14"},
+              {id:"w03", q:"Which compartments are located within the cabin?", o:["A, B, and C","C, D, and E","D, E, and F","A, B, and F"], c:1, src:"§6.15, p. 6-14"},
+              {id:"w04", q:"What does 'Basic Weight' include?", o:["Only the empty airframe with no fluids","Full hydraulic and oil systems, trapped/unusable fuel, and fixed equipment","Basic weight plus crew and baggage","Total weight including all cargo and passengers"], c:1, src:"§6.5 a, p. 6-3"},
+              {id:"w05", q:"What does 'Operating Weight' add to basic weight?", o:["Fuel and cargo only","Aircrew, aircrew baggage, and required emergency/other equipment","Passengers and ammunition","External auxiliary fuel tanks"], c:1, src:"§6.5 b, p. 6-3"},
+              {id:"w06", q:"How is the helicopter's center of gravity distance from the reference datum calculated?", o:["Total weight divided by total moment","Total moment divided by gross weight","Arm multiplied by moment","Gross weight divided by basic weight"], c:1, src:"§6.6.6, p. 6-3"},
+              {id:"w07", q:"What is 'Moment', for weight and balance purposes?", o:["The arm divided by weight","The weight of an item multiplied by its arm","The distance from datum to the tail rotor","The total fuel remaining"], c:1, src:"§6.6.3, p. 6-3"},
+              {id:"w08", q:"What is the approximate specific weight of JP-4 fuel used for mission planning?", o:["5.8 lb/gal","6.5 lb/gal","6.8 lb/gal","7.2 lb/gal"], c:1, src:"§6.10, p. 6-5"},
+              {id:"w09", q:"What is the approximate specific weight of JP-5 fuel?", o:["6.3 lb/gal","6.5 lb/gal","6.7 lb/gal","6.8 lb/gal"], c:3, src:"§6.10, p. 6-5"},
+              {id:"w10", q:"Fuel specific weight varies with temperature at approximately what rate?", o:["0.1 lb/gal per 15°C change","0.5 lb/gal per 15°C change","1.0 lb/gal per 15°C change","2.0 lb/gal per 15°C change"], c:0, src:"§6.10, p. 6-5"},
+              {id:"w11", q:"How many cargo tiedown fittings are installed on the cargo floor, and what is each one rated for?", o:["12 fittings, 3,000 lbs each","17 fittings, 5,000 lbs each","20 fittings, 4,000 lbs each","24 fittings, 2,500 lbs each"], c:1, src:"§6.18, p. 6-16"},
+              {id:"w12", q:"What is the rated capacity of the upper cargo net restraint rings?", o:["1,500 pounds","2,500 pounds","3,500 pounds","4,500 pounds"], c:2, src:"§6.18, p. 6-16"},
+              {id:"w13", q:"The lower cargo net restraint rings have been shown to fail at loads as low as what value?", o:["850 pounds","1,350 pounds","1,850 pounds","2,350 pounds"], c:1, src:"§6.18, p. 6-16"},
+              {id:"w14", q:"What is the maximum cargo floor capacity in the cabin, expressed per square foot?", o:["200 pounds per square foot","250 pounds per square foot","300 pounds per square foot","350 pounds per square foot"], c:2, src:"Fig. 6-11, p. 6-16"},
+              {id:"w15", q:"What are the interior dimensions of the cabin door opening?", o:["48.5 in high x 63 in wide","54.5 in high x 69 in wide","60 in high x 75 in wide","66 in high x 80 in wide"], c:1, src:"§6.16, p. 6-14"},
+              {id:"w16", q:"Chart C in the weight and balance records provides what kind of information?", o:["A one-time snapshot of gross weight only","A continuous history of basic weight, moment, and balance from structural/equipment changes","The fuel moment for a single flight","The CG limits for external loads only"], c:1, src:"§6.7, p. 6-12"},
+              {id:"w17", q:"The Center of Gravity Limits charts (Figures 6-13/6-14) are split into which two gross weight ranges?", o:["8,000-12,000 lbs and 12,000-16,000 lbs","11,500-16,500 lbs and 16,000-23,500 lbs","10,000-15,000 lbs and 15,000-20,000 lbs","9,000-14,000 lbs and 14,000-22,000 lbs"], c:1, src:"Fig. 6-13, p. 6-18/6-19"}
+            ]
+          }
+        ]
+      },
+      {
+        id: "bell412",
+        label: "Bell 412",
+        doc: "BHT-412-FM-3, Rev. 24 (10 Apr 2025)",
+        chapters: [
+          {
+            id: "limitations",
+            label: "Limitations",
+            questions: [
+              {id:"b_l01", q:"What is the minimum flight crew for the Bell 412, and from which seat do they operate?", o:["One pilot, from the left seat","One pilot, from the right seat","Two pilots, either seat","One pilot, either seat"], c:1, src:"§1-4, p. 1-4"},
+              {id:"b_l02", q:"When may the left crew seat be used by an additional pilot?", o:["Only when dual controls and copilot instrument kits are installed","At any time, no restriction","Only during IFR flight","Never — it is passenger seating only"], c:0, src:"§1-4, p. 1-4"},
+              {id:"b_l03", q:"How shall the AFCS be operated during prolonged ground operation?", o:["In ATT mode","Disengaged or in SAS mode","In IFR mode","Powered off completely"], c:1, src:"§1-5-A-1, p. 1-4"},
+              {id:"b_l04", q:"Which of the following is required equipment for IFR flight?", o:["A 3-inch standby attitude indicator","A weather radar","An emergency locator transmitter","A cargo hook"], c:0, src:"§1-5-A-2, p. 1-4", ifr:true},
+              {id:"b_l05", q:"Under what condition may the helicopter be flown with doors open or removed?", o:["Only above 3000 ft density altitude","Only with Bell Standard or Deluxe Interior installed","Only during IFR flight","Never permitted"], c:1, src:"§1-5-C, p. 1-5"},
+              {id:"b_l06", q:"What is VNE for steady-state autorotation at or below 10,000 feet pressure altitude?", o:["80 KIAS","90 KIAS","105 KIAS","140 KIAS"], c:2, src:"§1-6, p. 1-4A"},
+              {id:"b_l07", q:"What is VNE for steady-state autorotation above 10,000 feet pressure altitude?", o:["60 KIAS","80 KIAS","100 KIAS","105 KIAS"], c:1, src:"§1-6, p. 1-4A"},
+              {id:"b_l08", q:"What is VNE with doors symmetrically open or removed (standard configuration)?", o:["60 KIAS","80 KIAS","100 KIAS","140 KIAS"], c:2, src:"§1-6, p. 1-4A"},
+              {id:"b_l09", q:"What is VNE with cargo doors opened asymmetrically?", o:["60 KIAS","80 KIAS","100 KIAS","105 KIAS"], c:1, src:"§1-6, p. 1-4A"},
+              {id:"b_l10", q:"What is VNE with cargo doors in transit or in an unlocked position?", o:["40 KIAS","60 KIAS","80 KIAS","100 KIAS"], c:1, src:"§1-6, p. 1-4A"},
+              {id:"b_l11", q:"What is VNE with doors open/removed with Bell installed energy-attenuating passenger seats?", o:["60 KIAS","80 KIAS","100 KIAS","105 KIAS"], c:0, src:"§1-6, p. 1-4A"},
+              {id:"b_l12", q:"What is the maximum allowable airspeed for sideward or rearward flight at or below 3000 feet density altitude?", o:["25 kt","35 kt","45 kt","55 kt"], c:1, src:"§1-6, p. 1-5"},
+              {id:"b_l13", q:"What is the maximum operating pressure altitude?", o:["14,000 ft","16,000 ft","18,000 ft","20,000 ft"], c:3, src:"§1-8, p. 1-5"},
+              {id:"b_l14", q:"What is the maximum density altitude for takeoff, landing, and in-ground-effect maneuvers?", o:["10,000 ft","12,000 ft","14,000 ft","16,000 ft"], c:2, src:"§1-8, p. 1-5"},
+              {id:"b_l15", q:"Above what pressure altitude shall engine restart be attempted only in manual fuel control mode?", o:["10,000 ft","12,000 ft","15,000 ft","18,000 ft"], c:2, src:"§1-8, p. 1-5"},
+              {id:"b_l16", q:"What roll and pitch attitudes are prohibited for intentional maneuvers?", o:["Roll beyond 50° bank, or pitch below 15° nose down / above 30° nose up","Roll beyond 30° bank, or pitch below 10° nose down / above 20° nose up","Roll beyond 60° bank, or pitch below 20° nose down / above 40° nose up","No attitude limits are defined"], c:0, src:"§1-9-A, p. 1-5"},
+              {id:"b_l17", q:"What is the maximum IFR rate of climb or descent?", o:["500 fpm","1000 fpm","1500 fpm","2000 fpm"], c:1, src:"§1-9-B, p. 1-5", ifr:true},
+              {id:"b_l18", q:"What is the maximum IFR approach slope?", o:["3°","5°","7°","10°"], c:1, src:"§1-9-B, p. 1-5", ifr:true},
+              {id:"b_l19", q:"What are the slope landing limits (side slope / nose up / nose down)?", o:["5° / 2° / 2°","10° / 4° / 4°","15° / 6° / 6°","10° / 8° / 4°"], c:1, src:"§1-9-C, p. 1-5"},
+              {id:"b_l20", q:"What is the maximum battery case temperature before the BATTERY TEMP warning light illuminates?", o:["44.5°C (112°F)","54.5°C (130°F)","64.5°C (148°F)","74.5°C (165°F)"], c:1, src:"§1-12-A, p. 1-6"},
+              {id:"b_l21", q:"After the BATTERY TEMP light illuminates, is the battery still usable for engine start?", o:["Yes, once cooled","No — it shall be removed and serviced before return to service","Yes, but only for one more start","Only if ground power is also connected"], c:1, src:"§1-12-A, p. 1-6"},
+              {id:"b_l22", q:"What is the minimum ambient temperature for a battery start when the battery and helicopter have been cold-soaked?", o:["-40°C (-40°F)","-25°C (-13°F)","-10°C (14°F)","0°C (32°F)"], c:1, src:"§1-12-A, p. 1-6"},
+              {id:"b_l23", q:"What is the maximum continuous generator load?", o:["100 amps each","125 amps each","150 amps each","175 amps each"], c:2, src:"§1-12-B, p. 1-6"},
+              {id:"b_l24", q:"At what generator load does the caution range begin?", o:["50 amps","75 amps","100 amps","125 amps"], c:1, src:"§1-12-B, p. 1-6"},
+              {id:"b_l25", q:"What is the starter duty cycle after the first two 30-second ON periods?", o:["30 seconds ON, 5 minutes OFF, then 30 seconds ON, 15 minutes OFF","30 seconds ON, 2 minutes OFF, repeat indefinitely","60 seconds ON, 10 minutes OFF","No further restriction after two cycles"], c:0, src:"§1-12-C, p. 1-6"},
+              {id:"b_l26", q:"What is the maximum current for a 28 VDC ground power unit used for starting?", o:["500 amps","750 amps","1000 amps","1500 amps"], c:2, src:"§1-12-D, p. 1-6"},
+              {id:"b_l27", q:"What engine model powers the Bell 412?", o:["Pratt & Whitney PT6T-3BE","General Electric T700","Rolls-Royce M250","Honeywell T53"], c:0, src:"§1-13, p. 1-6"},
+              {id:"b_l28", q:"What is the maximum continuous gas producer (NI) RPM?", o:["97%","100.8%","102.4%","104.5%"], c:1, src:"§1-13-A-1, p. 1-6"},
+              {id:"b_l29", q:"What is the maximum sea level ambient temperature for operation?", o:["45°C (113°F)","51.7°C (125°F)","55°C (131°F)","60°C (140°F)"], c:1, src:"§1-11, p. 1-5"},
+              {id:"b_l30", q:"What is the minimum ambient temperature for operation at all altitudes?", o:["-25°C (-13°F)","-30°C (-22°F)","-40°C (-40°F)","-50°C (-58°F)"], c:2, src:"§1-11, p. 1-5"},
+              {id:"b_l31", q:"What is the maximum continuous interturbine temperature (ITT) in twin-engine operation?", o:["700°C","765°C","810°C","850°C"], c:1, src:"§1-13-C-1, p. 1-7"},
+              {id:"b_l32", q:"What is the ITT takeoff range (5-minute maximum) in twin-engine operation?", o:["700 to 765°C","765 to 810°C","810 to 850°C","850 to 900°C"], c:1, src:"§1-13-C-1, p. 1-7"},
+              {id:"b_l33", q:"What is the maximum transient ITT (5 seconds maximum)?", o:["810°C","850°C","900°C","950°C"], c:1, src:"§1-13-C-1, p. 1-7"},
+              {id:"b_l34", q:"Is intentional use of mast torque over 100% permitted?", o:["Yes, up to 110% for 5 minutes","Yes, briefly during maneuvering","No, it is prohibited","Only above 6000 feet density altitude"], c:2, src:"§1-14, p. 1-7"},
+              {id:"b_l35", q:"What is the minimum rotor RPM (NR) with power on?", o:["91%","95%","97%","100%"], c:2, src:"§1-15-A, p. 1-9/1-10"},
+              {id:"b_l36", q:"What is the minimum autorotation rotor RPM at a gross weight below 8000 pounds?", o:["77%","80%","91%","97%"], c:1, src:"§1-15-B, p. 1-10"},
+              {id:"b_l37", q:"What is the minimum autorotation rotor RPM at a gross weight at or above 8000 pounds?", o:["80%","85%","91%","97%"], c:2, src:"§1-15-B, p. 1-10"},
+              {id:"b_l38", q:"What is the maximum rotor RPM in power-off operation?", o:["100%","102%","104.5%","107%"], c:2, src:"§1-15-B, p. 1-10"},
+              {id:"b_l39", q:"What is the minimum rotor RPM for ground operation?", o:["70%","77%","85%","91%"], c:1, src:"§1-15-C, p. 1-10"},
+              {id:"b_l40", q:"What is the minimum hydraulic system pressure?", o:["400 PSI","600 PSI","800 PSI","1000 PSI"], c:1, src:"§1-16-A, p. 1-11"},
+              {id:"b_l41", q:"What is the maximum hydraulic system pressure?", o:["900 PSI","1000 PSI","1100 PSI","1200 PSI"], c:2, src:"§1-16-A, p. 1-11"},
+              {id:"b_l42", q:"What is the maximum hydraulic fluid temperature?", o:["68°C","78°C","88°C","98°C"], c:2, src:"§1-16-B, p. 1-11"},
+              {id:"b_l43", q:"Is starting the engines with the rotor brake engaged permitted?", o:["Yes, always","No, it is prohibited","Only for maintenance runs","Only below -25°C OAT"], c:1, src:"§1-18, p. 1-11"},
+              {id:"b_l44", q:"Rotor brake application is limited to ground operation, after both engines are shut down and rotor RPM has decreased to what value or below?", o:["30% NR","40% NR","50% NR","60% NR"], c:1, src:"§1-18, p. 1-11"},
+              {id:"b_l45", q:"What Flight Manual limitations apply to the landing gear?", o:["A maximum touchdown sink rate of 400 fpm","A maximum sideload of 0.5g","No Flight Manual limitations","A maximum ground speed of 20 kt"], c:2, src:"§1-19, p. 1-11"},
+              {id:"b_l46", q:"Above what outside air temperature shall the cabin heater not be operated?", o:["15°C (59°F)","21°C (69.8°F)","27°C (80.6°F)","32°C (89.6°F)"], c:1, src:"§1-21, p. 1-11"},
+              {id:"b_l47", q:"Jet B, NATO F-40, or JP-4 fuel may be used at what ambient temperature range?", o:["Only above -30°C","Only above 0°C","At all ambient air temperatures","Only below 20°C"], c:2, src:"§1-17-A, p. 1-11"},
+              {id:"b_l48", q:"Jet A, Jet A-1, JP-5, or JP-8 fuel is limited to ambient air temperatures above what value?", o:["-40°C (-40°F)","-30°C (-22°F)","-20°C (-4°F)","0°C (32°F)"], c:1, src:"§1-17-A, p. 1-11"},
+              {id:"b_l49", q:"What is the only approved oil for the transmission, intermediate, and tail rotor gearboxes?", o:["MIL-PRF-7808","MIL-PRF-23699","DOD-PRF-85734","PWA 521 Type I"], c:2, src:"§1-17-C, p. 1-11"},
+              {id:"b_l50", q:"What is the basic usable fuel capacity (standard tanks, no auxiliary kit)?", o:["1,845 lbs","2,247 lbs","2,468 lbs","3,358 lbs"], c:1, src:"Fig. 1-6, p. 1-22"}
+            ]
+          },
+          {
+            id: "normal",
+            label: "Normal Procedures",
+            questions: [
+              {id:"b_n01", q:"During engine start, the throttle is opened to idle at what minimum NI RPM?", o:["8%","10%","12%","15%"], c:2, src:"§2-5-A, p. 2-13"},
+              {id:"b_n02", q:"What is the maximum ITT during a normal engine start?", o:["960°C","1020°C","1090°C","1150°C"], c:2, src:"§2-5-A, p. 2-13"},
+              {id:"b_n03", q:"During start, ITT above 960°C shall not be sustained for longer than how long?", o:["1 second","2 seconds","5 seconds","10 seconds"], c:1, src:"§2-5-A, p. 2-13"},
+              {id:"b_n04", q:"At what NI RPM is the START switch centered (off) during a normal start?", o:["45%","50%","55%","61%"], c:2, src:"§2-5-A, p. 2-13"},
+              {id:"b_n05", q:"What NI RPM should be indicated when the throttle is on the idle stop?", o:["55 ±1%","61 ±1%","71 ±1%","85 ±1%"], c:1, src:"§2-5-A, p. 2-13"},
+              {id:"b_n06", q:"Rotor RPM should not be increased above 85% until transmission oil temperature is above what value?", o:["0°C","10°C","15°C","20°C"], c:2, src:"§2-5-A, p. 2-13"},
+              {id:"b_n07", q:"If the stick centering indicator system is inoperative, what minimum NR is required for ground operation?", o:["85%","91%","97%","100%"], c:2, src:"§2-5-A, p. 2-13"},
+              {id:"b_n08", q:"Between what NR range are the CYC CTR caution lights inhibited?", o:["85 to 95%","90 to 100%","95 to 103.5%","100 to 104.5%"], c:2, src:"§2-5-A, p. 2-13"},
+              {id:"b_n09", q:"During second-engine start, a nonengaged engine is indicated by an NII RPM that is how much higher than the engaged engine's, with near-zero torque?", o:["5 to 10%","10 to 15%","15 to 20%","20 to 25%"], c:1, src:"§2-5-B, p. 2-11"},
+              {id:"b_n10", q:"What is the minimum NI RPM required at Post Start?", o:["61%","65%","71%","77%"], c:2, src:"§2-5-C, p. 2-11"},
+              {id:"b_n11", q:"What minimum NR is required before proceeding past post-start checks?", o:["77%","85%","91%","97%"], c:1, src:"§2-5-C, p. 2-11"},
+              {id:"b_n12", q:"During the Stick Centering Indicator Check, how far is the cyclic displaced in each direction?", o:["Approximately 0.75 inches","Approximately 1.25 inches","Approximately 2 inches","Approximately 3 inches"], c:1, src:"§2-6-A, p. 2-13"},
+              {id:"b_n13", q:"During extreme cold, cyclic displacement of more than how many inches from center is not required to check the stick centering system?", o:["1 inch","1.5 inches","2 inches","2.5 inches"], c:1, src:"§2-6-A, p. 2-13"},
+              {id:"b_n14", q:"For the Preliminary Hydraulic Check, rotor is set to what RPM?", o:["85%","91%","97%","100%"], c:3, src:"§2-6-C, p. 2-13"},
+              {id:"b_n15", q:"When a hydraulic system is switched OFF during the check, system pressure should drop to approximately what value or less?", o:["100 PSI","200 PSI","400 PSI","600 PSI"], c:1, src:"§2-6-C, p. 2-13"},
+              {id:"b_n16", q:"During the Engine Fuel Control Check, NI speed shall not be allowed to decrease below what value?", o:["40%","50%","61%","70%"], c:1, src:"§2-6-D, p. 2-14"},
+              {id:"b_n17", q:"During the Governor Check, engine 1 throttle full open should stabilize NII at what value?", o:["90 ±1%","95 ±1%","97 ±1%","100 ±1%"], c:1, src:"§2-6-E, p. 2-14"},
+              {id:"b_n18", q:"With the RPM INCR/DECR switch held to full INCR during the governor check, NII rpm must not exceed what value?", o:["100%","101.5%","103.5%","104.5%"], c:1, src:"§2-6-E, p. 2-14"},
+              {id:"b_n19", q:"What should the DC VOLTS indication read during the Electrical Systems Check?", o:["24 ±1 VDC","27 ±1 VDC","30 ±1 VDC","32 ±1 VDC"], c:1, src:"§2-6-G, p. 2-14A"},
+              {id:"b_n20", q:"What should the AC VOLTS indication read during the Electrical Systems Check?", o:["90 to 104 VAC","104 to 122 VAC","115 to 130 VAC","120 to 140 VAC"], c:1, src:"§2-6-G, p. 2-14A"},
+              {id:"b_n21", q:"With EMERG LOAD selected during the electrical check, which item is NOT guaranteed to remain operational?", o:["HP 1","VHF #1","Pilot map light","Weather radar"], c:3, src:"§2-6-G, p. 2-14A/2-14B"},
+              {id:"b_n22", q:"For prolonged ground operation, in which mode shall the AFCS NOT be operated?", o:["SAS mode","ATT mode","Standby mode","Manual mode"], c:1, src:"§2-7-B, p. 2-18"},
+              {id:"b_n23", q:"Which AFCS mode is recommended for ground operation, hover, and takeoff?", o:["ATT mode","SAS mode","Standby mode","IFR mode"], c:1, src:"§2-6, p. 2-18"},
+              {id:"b_n24", q:"Which AFCS mode shall be used during IFR flight?", o:["SAS mode","ATT mode","Manual mode","Standby mode"], c:1, src:"§2-6, p. 2-18", ifr:true},
+              {id:"b_n25", q:"During takeoff, torque shall not exceed what value above IGE hover power while accelerating to takeoff climbout speed?", o:["5%","10%","15%","20%"], c:2, src:"§2-8, p. 2-19"},
+              {id:"b_n26", q:"What is the Takeoff Climbout Speed (VTOCS)?", o:["35 KIAS","45 KIAS","55 KIAS","65 KIAS"], c:1, src:"§2-8, p. 2-19"},
+              {id:"b_n27", q:"What is the minimum airspeed for IFR takeoff?", o:["45 KIAS","50 KIAS","60 KIAS","70 KIAS"], c:2, src:"§2-8, p. 2-19", ifr:true},
+              {id:"b_n28", q:"When operating near the maximum mast torque limit, power should be decreased to what value prior to maneuvering flight?", o:["80% mast torque","85% mast torque","90% mast torque","95% mast torque"], c:2, src:"§2-9, p. 2-19"},
+              {id:"b_n29", q:"For flight operations above 6000 feet density altitude, what NR/NII should be maintained?", o:["95%","97%","100%","104.5%"], c:2, src:"§2-9, p. 2-19"},
+              {id:"b_n30", q:"What is the maximum pitch attitude capability of the standby attitude indicator?", o:["±45°","±60°","±75°","±90°"], c:1, src:"§2-9, p. 2-19"},
+              {id:"b_n31", q:"During descent and landing, what NII RPM should be set?", o:["95%","97%","100%","104.5%"], c:2, src:"§2-10, p. 2-20"},
+              {id:"b_n32", q:"During engine shutdown, throttles are reduced to what NR range before further shutdown steps?", o:["70 to 77%","77 to 85%","85 to 91%","91 to 97%"], c:1, src:"§2-11, p. 2-20"},
+              {id:"b_n33", q:"Before shutdown, ITT should be stabilized for how long at 77-85% NR or above?", o:["30 seconds","1 minute","2 minutes","5 minutes"], c:1, src:"§2-11, p. 2-20"},
+              {id:"b_n34", q:"Is collective used to slow rotor RPM during shutdown?", o:["Yes, it is the primary method","No — it can cause excessive flapping and/or coning","Only below 50% NR","Only with rotor brake engaged"], c:1, src:"§2-11, p. 2-21"},
+              {id:"b_n35", q:"Rotor brake may be applied at or below what rotor RPM?", o:["30%","40%","50%","60%"], c:1, src:"§2-11, p. 2-21"},
+              {id:"b_n36", q:"During fuel filter draining, each side shall be drained independently for no longer than how long?", o:["10 seconds","15 seconds","20 seconds","30 seconds"], c:1, src:"§2-3-B, p. 2-10"},
+              {id:"b_n37", q:"Fuel filters should be drained before what event?", o:["Every shutdown","The first flight of the day","Every 100 flight hours","Refueling only"], c:1, src:"§2-3-B, p. 2-10"},
+              {id:"b_n38", q:"Before draining the aft fuel sumps, which switches must be positioned OFF first?", o:["FUEL TRANS and BOOST PUMP switches","GEN 1 and 2 switches","HYDR SYS switches","AFCS switches"], c:0, src:"§2-3-A, p. 2-10"},
+              {id:"b_n39", q:"Pitot-static heaters should be left ON in visible moisture when temperature is below what value?", o:["0°C (32°F)","4.4°C (40°F)","10°C (50°F)","15°C (59°F)"], c:1, src:"§2-6, p. 2-18"},
+              {id:"b_n40", q:"On side slopes greater than 5°, what should the pilot do regarding CYC CTR caution lights during ground operation?", o:["Shut down immediately","Disregard them and position cyclic as required","Increase NR to 104.5%","Apply rotor brake"], c:1, src:"§2-5-A, p. 2-10"},
+              {id:"b_n41", q:"How often should the Power Assurance Check be performed?", o:["Weekly","Daily","Every 50 flight hours","Only after maintenance"], c:1, src:"§2-7-A, p. 2-19"},
+              {id:"b_n42", q:"Downwind takeoffs are not recommended because:", o:["They violate noise limits","Published takeoff distance performance will not be achieved","They exceed mast torque limits","They are prohibited by regulation"], c:1, src:"§2-8, p. 2-19"},
+              {id:"b_n43", q:"In ATT mode, the FORCE TRIM release button should be depressed before liftoff and held until what point?", o:["Reaching 45 KIAS","The desired climbout attitude is attained","Reaching 1000 ft AGL","The gear is retracted"], c:1, src:"§2-8, p. 2-19"},
+              {id:"b_n44", q:"During a hot start, if ITT continues to rise after activating the idle stop release, what should be done with the throttle?", o:["Advance it further","Roll it to fully closed","Leave it unchanged","Cycle it rapidly"], c:1, src:"§2-5-A, p. 2-13"},
+              {id:"b_n45", q:"After engine start, if external power was used, what is the correct sequence for the generator switches?", o:["Disconnect external power, then GEN 1 ON, then GEN 2 ON","Turn on GEN 1 and 2 before disconnecting external power","Leave external power connected with generators ON","GEN switches are not used after external power start"], c:0, src:"§2-5-C, p. 2-11"},
+              {id:"b_n46", q:"During the second engine start, engine 2 throttle is increased slowly to match what reference?", o:["Engine 1 NII RPM","Engine 1 NI RPM","100% rotor RPM","Ambient torque setting"], c:0, src:"§2-5-B, p. 2-11"},
+              {id:"b_n47", q:"What NR range should be maintained during normal ground operation (throttles reduced) absent other guidance?", o:["70 to 77%","77 to 85%","85 to 91%","91 to 97%"], c:1, src:"§2-11, p. 2-20"},
+              {id:"b_n48", q:"During the After Landing sequence, what is done with the collective pitch?", o:["Left at current position","Full down","Increased slightly","Locked at flight idle detent"], c:1, src:"§2-10, p. 2-20"},
+              {id:"b_n49", q:"Before engine shutdown, radios should be:", o:["Left ON","Turned OFF","Set to standby only","Switched to emergency frequency"], c:1, src:"§2-11, p. 2-21"},
+              {id:"b_n50", q:"What must be checked before takeoff regarding caution and warning lights?", o:["That they are all illuminated","That they are extinguished","That only the AFCS light is on","That the MASTER CAUTION is flashing"], c:1, src:"§2-6-H / Before Takeoff, p. 2-15"}
+            ]
+          },
+          {
+            id: "emergency",
+            label: "Emergency/Malfunction Procedures",
+            questions: [
+              {id:"b_e01", q:"What does the term LAND AS SOON AS POSSIBLE mean?", o:["Land without delay at the nearest suitable area where a safe approach and landing is reasonably assured","Land at a suitable area at the pilot's discretion, with no urgency","Continue to the planned destination","Return to the departure point only"], c:0, src:"§3-2, p. 3-3"},
+              {id:"b_e02", q:"What does the term LAND AS SOON AS PRACTICAL mean?", o:["Land immediately at the nearest open field","Duration of flight and landing site are at the pilot's discretion; extended flight beyond the nearest approved landing area is not recommended","Land only at a certified airport","Continue the mission as planned"], c:1, src:"§3-1/3-2, p. 3-3"},
+              {id:"b_e03", q:"During a single-engine failure, the NII RPM of the normally operating engine is allowed to droop to what value during the transition?", o:["91%","97%","100%","103%"], c:1, src:"§3-3-A, p. 3-3"},
+              {id:"b_e04", q:"For a single-engine failure, what run-on landing speed is recommended if the OEI torque limit may be exceeded?", o:["10 to 15 knots","20 to 30 knots","35 to 45 knots","50 to 60 knots"], c:1, src:"§3-3-A, p. 3-3"},
+              {id:"b_e05", q:"A single-engine failure is indicated by NI RPM decreasing below what value?", o:["40%","53%","65%","75%"], c:1, src:"§3-3-A, p. 3-3"},
+              {id:"b_e06", q:"During a single-engine failure procedure, what airspeed should be flown to stay within OEI limits?", o:["50 KIAS or as required","70 KIAS or as required","90 KIAS or as required","110 KIAS or as required"], c:1, src:"§3-3-A, p. 3-3"},
+              {id:"b_e07", q:"After a single-engine failure, the pilot should consider descending below what altitude to prevent fuel starvation if the remaining boost pump fails?", o:["3000 feet HP","5000 feet HP","7000 feet HP","10,000 feet HP"], c:1, src:"§3-3-A, p. 3-3"},
+              {id:"b_e08", q:"For a dual-engine failure, what airspeed range should be used to establish an autorotative glide?", o:["45 to 65 KIAS","65 to 90 KIAS","90 to 110 KIAS","110 to 130 KIAS"], c:1, src:"§3-3-C, p. 3-6"},
+              {id:"b_e09", q:"What airspeed provides the best angle of glide in autorotation?", o:["65 KIAS","75 KIAS","90 KIAS","100 KIAS"], c:2, src:"§3-3-C, p. 3-6"},
+              {id:"b_e10", q:"What airspeed provides the minimum rate of descent in autorotation?", o:["55 KIAS","65 KIAS","75 KIAS","85 KIAS"], c:1, src:"§3-3-C, p. 3-6"},
+              {id:"b_e11", q:"If NR or mast torque exceeds what value (or the overspeed values are unknown), the pilot should land as soon as possible?", o:["100%","105%","110%","115%"], c:2, src:"§3-3-E, p. 3-8"},
+              {id:"b_e12", q:"During a governor actuator failure (full increase), NII and rotor RPM increase to approximately what value?", o:["97%","101%","104.5%","108%"], c:1, src:"§3-3-E-1, p. 3-8"},
+              {id:"b_e13", q:"Engine compressor stall is typically recognized by which combination of indications?", o:["A quiet hum and steady ITT","Engine 'pops', high/erratic ITT, decreasing or erratic NI/NII, torque oscillations","Complete loss of all engine instruments","A gradual, unnoticeable power loss"], c:1, src:"§3-3-G, p. 3-9"},
+              {id:"b_e14", q:"Engine oil hot is indicated by an oil temperature above what value?", o:["100°C","110°C","120°C","130°C"], c:2, src:"§3-3-I, p. 3-10"},
+              {id:"b_e15", q:"During an engine fire in flight (takeoff or approach), what minimum airspeed is used in the procedure?", o:["35 KIAS","45 KIAS","55 KIAS","65 KIAS"], c:1, src:"§3-4-A-2, p. 3-10"},
+              {id:"b_e16", q:"If the FIRE warning light remains on for more than how many seconds, the RESERVE fire extinguisher should be selected?", o:["5 seconds","10 seconds","15 seconds","20 seconds"], c:1, src:"§3-4-A, p. 3-10"},
+              {id:"b_e17", q:"For cabin smoke or fumes requiring additional ventilation, airspeed should be reduced to what value or less?", o:["45 KIAS","60 KIAS","75 KIAS","90 KIAS"], c:1, src:"§3-4-B, p. 3-11"},
+              {id:"b_e18", q:"A baggage compartment fire is indicated by which warning?", o:["ENG OUT warning light","BAGGAGE FIRE warning light","XMSN OIL PRESSURE warning light","ROTOR BRAKE warning light"], c:1, src:"§3-4-C, p. 3-11"},
+              {id:"b_e19", q:"Complete loss of tail rotor thrust at a hover requires what immediate action?", o:["Add power and climb away","Close throttles immediately and make a hovering autorotation landing","Enter forward flight immediately","Apply full left pedal"], c:1, src:"§3-5-A-1, p. 3-12"},
+              {id:"b_e20", q:"If a turn is required after complete loss of tail rotor thrust, which direction should it be made?", o:["To the left","To the right","Either direction is equal","Turns should be avoided entirely"], c:1, src:"§3-5-A, p. 3-12"},
+              {id:"b_e21", q:"For a tail rotor fixed-pitch failure at a hover, should throttles be closed?", o:["Yes, always, immediately","No, not unless a severe right yaw occurs","Yes, but only after 5 seconds","No, never under any circumstance"], c:1, src:"§3-5-B-1, p. 3-13"},
+              {id:"b_e22", q:"With the right pedal locked forward of neutral, what minimum airspeed should be maintained during the initial approach?", o:["40 knots","50 knots","60 knots","70 knots"], c:2, src:"§3-5-B-2, p. 3-13"},
+              {id:"b_e23", q:"With pedals locked in neutral, at what altitude should deceleration begin toward 25 knots indicated airspeed?", o:["20 to 30 feet AGL","50 to 75 feet AGL","100 to 125 feet AGL","150 to 175 feet AGL"], c:1, src:"§3-5-B-2, p. 3-14"},
+              {id:"b_e24", q:"What warning applies to both hydraulic boost systems being inoperative?", o:["The helicopter has reduced but acceptable control","The helicopter is not controllable with both systems inoperative","Only the tail rotor is affected","Only cyclic forces increase slightly"], c:1, src:"§3-6, p. 3-15"},
+              {id:"b_e25", q:"During a hydraulic system failure, NII RPM should be set to what value?", o:["95%","97%","100%","104.5%"], c:2, src:"§3-6, p. 3-15"},
+              {id:"b_e26", q:"A DC power failure is indicated by which caution light?", o:["DC GENERATOR caution light","AFCS caution light","INVERTER caution light","FUEL BOOST caution light"], c:0, src:"§3-7-A, p. 3-16"},
+              {id:"b_e27", q:"A fully charged battery (with essential equipment operating normally) provides approximately how much electrical power?", o:["10 minutes","30 minutes","45 minutes","60 minutes"], c:1, src:"§3-7-A, p. 3-16"},
+              {id:"b_e28", q:"With the EMERG LOAD switch selected, a fully charged battery provides approximately how much electrical power?", o:["30 minutes","45 minutes","60 minutes","76 minutes"], c:3, src:"§3-7-A, p. 3-16"},
+              {id:"b_e29", q:"On battery power alone, VHF Comm #1 can transmit for how long?", o:["1 minute","3 minutes","5 minutes","10 minutes"], c:1, src:"§3-7-A, p. 3-16"},
+              {id:"b_e30", q:"On battery power alone, the pitot-static heaters can operate for approximately how long?", o:["2 minutes","5 minutes","7.5 minutes","15 minutes"], c:2, src:"§3-7-A, p. 3-16"},
+              {id:"b_e31", q:"EMERG LOAD should not be selected above what pressure altitude, because both fuel boost pumps would become inoperative?", o:["3000 feet","5000 feet","7000 feet","10,000 feet"], c:1, src:"§3-7-A, p. 3-16"},
+              {id:"b_e32", q:"A fuel boost pump failure means usable fuel will be approximately how much less than indicated?", o:["20 pounds","40 pounds","60 pounds","80 pounds"], c:2, src:"§3-8-A, p. 3-17"},
+              {id:"b_e33", q:"A fuel quantity indications malfunction causing power loss to one signal conditioner will cause the digital indicator to read what?", o:["Zero","Half of total quantity","Full tank regardless of actual quantity","It will freeze at the last valid reading"], c:1, src:"§3-8-C, p. 3-17"},
+              {id:"b_e34", q:"AFCS fails to engage or disengages: airspeed should be reduced to what value or less?", o:["90 KIAS","100 KIAS","115 KIAS","130 KIAS"], c:2, src:"§3-9-A, p. 3-18"},
+              {id:"b_e35", q:"During IFR flight with a failed helipilot (HP1/HP2), what rate of climb or descent should not be exceeded?", o:["500 fpm","1000 fpm","1500 fpm","2000 fpm"], c:1, src:"§3-9-A, p. 3-18", ifr:true},
+              {id:"b_e36", q:"An autotrim runaway can occur only under what condition?", o:["Both HP1 and HP2 ON in ATT mode","SAS mode with HP1 only engaged","Any time the FORCE TRIM switch is OFF","Only during single-engine operation"], c:0, src:"§3-9-D, p. 3-19"},
+              {id:"b_e37", q:"With both helipilots operative, an autotrim runaway is automatically cut off how long after actuator saturation?", o:["Immediately (0 seconds)","2 seconds","5 seconds","10 seconds"], c:1, src:"§3-9-D, p. 3-19"},
+              {id:"b_e38", q:"For static port obstruction, what does moving the STATIC SOURCE switch to ALTN do?", o:["Shuts off the pitot heat","Selects an alternate static source (cabin air) for pilot-side instruments only","Switches to the copilot's static system","Disables the airspeed indicator entirely"], c:1, src:"§3-13, p. 3-20"},
+              {id:"b_e39", q:"With the stick centering indicator failed, what rotor RPM range should be maintained for ground operation until shutdown?", o:["85 to 91%","91 to 97%","97 to 100%","100 to 104.5%"], c:2, src:"§3-14, p. 3-20"},
+              {id:"b_e40", q:"Which of these is a RED warning light rather than an amber caution light?", o:["DC GENERATOR","FUEL LOW","FIRE PULL","NO. 1 FUEL BOOST"], c:2, src:"Table 3-1, p. 3-21"},
+              {id:"b_e41", q:"The RPM warning light (without audio) indicates rotor RPM at or below what value, or at or above what value?", o:["90% or 105%","95% or 103.5%","97% or 100%","100% or 104.5%"], c:1, src:"Table 3-1, p. 3-22"},
+              {id:"b_e42", q:"The GAS PROD abnormally low warning threshold is below approximately what NI value?", o:["45 ± 2%","53 ± 2%","61 ± 2%","70 ± 2%"], c:1, src:"Table 3-1, p. 3-22"},
+              {id:"b_e43", q:"What is the corrective action when the BATTERY TEMP warning light illuminates?", o:["Increase electrical load to cool the battery","BATTERY switch OFF, land as soon as practical","Ignore it if flight is under 30 minutes","Switch to EMERG LOAD immediately"], c:1, src:"Table 3-1, p. 3-21"},
+              {id:"b_e44", q:"The FUEL LOW caution illuminates when fuel level in a cell is at or below what value (with less than 100 lb difference between tanks)?", o:["100 pounds","150 pounds","190 pounds","250 pounds"], c:2, src:"Table 3-2, p. 3-24"},
+              {id:"b_e45", q:"If FUEL LOW illuminates with 100 pounds or more difference between No. 1 and No. 2 quantities (possible leak), what should the FUEL INTCON switch be set to?", o:["NORM","OPEN","OVRD CLOSE","TEST"], c:2, src:"Table 3-2, p. 3-24"},
+              {id:"b_e46", q:"The FUEL INTCON caution light illuminates automatically when fuel level in the opposite side decreases to what value?", o:["100 pounds","150 pounds","190 pounds","220 pounds"], c:2, src:"Table 3-2, p. 3-24"},
+              {id:"b_e47", q:"Do not attempt to reset a circuit breaker more than how many times?", o:["Once","Twice","Three times","There is no limit"], c:0, src:"§3-9-A, p. 3-18"},
+              {id:"b_e48", q:"A PART SEP OFF caution light indicates what condition?", o:["Particle separator bypass door closed or its circuit breaker is out","Complete engine failure","Loss of both hydraulic systems","Battery overheat"], c:0, src:"Table 3-2, p. 3-23"},
+              {id:"b_e49", q:"What emergency procedure applies to the landing gear system on this skid-equipped helicopter?", o:["Extend the emergency gear handle","Not applicable to skid gear helicopters","Land with gear retracted","Use the manual gear pump"], c:1, src:"§3-12, p. 3-20"},
+              {id:"b_e50", q:"For a fuel filter partially blocked (caution light), what is the recommended action?", o:["Land as soon as possible","Land as soon as practical","Continue flight, monitor fuel pressure only","Switch to the opposite fuel filter"], c:1, src:"Table 3-2, p. 3-24"}
+            ]
+          },
+          {
+            id: "performance",
+            label: "Performance",
+            questions: [
+              {id:"b_p01", q:"What is the certificated maximum takeoff and landing weight for FAR Part 36 Stage 2 noise compliance?", o:["10,500 lbs","11,000 lbs","11,900 lbs","12,500 lbs"], c:2, src:"§4-10-A, p. 4-6"},
+              {id:"b_p02", q:"What is VH (max level flight speed at maximum continuous power, sea level, 25°C, max certificated weight)?", o:["105 KTAS","114 KTAS","122 KTAS","130 KTAS"], c:2, src:"§4-9, p. 4-5"},
+              {id:"b_p03", q:"Takeoff distance charts assume a takeoff initiated from a hover at what skid height, with what climbout speed?", o:["2 ft skid height, 40 KIAS","4 ft skid height, 45 KIAS","6 ft skid height, 50 KIAS","8 ft skid height, 55 KIAS"], c:1, src:"§4-6, p. 4-4"},
+              {id:"b_p04", q:"Landing distance charts are based on an approach at what airspeed and rate of descent?", o:["35 KIAS and 300 fpm","45 KIAS and 500 fpm","55 KIAS and 700 fpm","65 KIAS and 900 fpm"], c:1, src:"§4-9, p. 4-5"},
+              {id:"b_p05", q:"Why are downwind takeoffs not recommended?", o:["They exceed noise limits","Published takeoff distance performance cannot be achieved","They violate the height-velocity diagram at all weights","Engine cooling is inadequate downwind"], c:1, src:"§4-6, p. 4-4"},
+              {id:"b_p06", q:"What is the certified takeoff noise level?", o:["88.4 EPNdB","92.8 EPNdB","95.6 EPNdB","98.2 EPNdB"], c:1, src:"§4-10-A, p. 4-6"},
+              {id:"b_p07", q:"What is the certified flyover noise level?", o:["90.1 EPNdB","93.4 EPNdB","96.7 EPNdB","99.5 EPNdB"], c:1, src:"§4-10-A, p. 4-6"},
+              {id:"b_p08", q:"What is the certified approach noise level?", o:["91.2 EPNdB","93.4 EPNdB","95.6 EPNdB","98.9 EPNdB"], c:2, src:"§4-10-A, p. 4-6"},
+              {id:"b_p09", q:"The Power Assurance Check is performed in level flight above what altitude AGL?", o:["500 feet","1000 feet","1500 feet","2000 feet"], c:1, src:"Fig. 4-1, p. 4-8"},
+              {id:"b_p10", q:"During the Power Assurance Check, airspeed is set to what value (or VNE if less)?", o:["80 KIAS","90 KIAS","100 KIAS","110 KIAS"], c:2, src:"Fig. 4-1, p. 4-8"},
+              {id:"b_p11", q:"During the Power Assurance Check, what should the heater/ECU be set to?", o:["ON","OFF","AUTO","As desired"], c:1, src:"Fig. 4-1, p. 4-8"},
+              {id:"b_p12", q:"Single Engine Rate of Climb charts are published for which power settings?", o:["Idle power only","Maximum continuous power and 30-minute OEI power","Takeoff power only","Hover power only"], c:1, src:"§4-7-B, p. 4-4"},
+              {id:"b_p13", q:"Why is published single-engine performance intended for emergency use only?", o:["It is inaccurate above 5000 ft","Routine operation in the 2.5- or 30-minute OEI range can affect engine service life","It requires a special placard","It only applies to the 412EP model"], c:1, src:"§4-7-B, p. 4-4"},
+              {id:"b_p14", q:"What does the shaded AREA B on the hover ceiling charts represent?", o:["A region that is always prohibited","Additional hover performance achievable in calm winds or outside critical wind azimuths","The height-velocity avoid area","Performance with one engine inoperative"], c:1, src:"§4-5, p. 4-4"},
+              {id:"b_p15", q:"OGE hover operation may result in violation of which limitation?", o:["Height-velocity limitations","Fuel temperature limitations","Weight and balance limitations","Noise certification limits"], c:0, src:"§4-5-B, p. 4-4"},
+              {id:"b_p16", q:"The Height-Velocity diagram is valid only when which chart's limitations are not exceeded?", o:["The Takeoff Distance chart","The Weight-Altitude-Temperature limitations","The Airspeed Calibration chart","The Noise Level chart"], c:1, src:"§4-4, p. 4-4"},
+              {id:"b_p17", q:"The Twin Engine Rate of Climb charts are provided for which power settings?", o:["Idle and cruise power","Maximum continuous power and takeoff power","30-minute OEI power only","Hover power only"], c:1, src:"§4-7-A, p. 4-4"},
+              {id:"b_p18", q:"The Airspeed Calibration chart provides calibrated airspeed for which flight conditions?", o:["Level flight only","Level flight, climb, and autorotation","Autorotation only","Hover only"], c:1, src:"§4-8, p. 4-5"},
+              {id:"b_p19", q:"What obstacle height do the takeoff and landing distance charts assume must be cleared?", o:["35 feet","50 feet","75 feet","100 feet"], c:1, src:"§4-6/§4-9, p. 4-4/4-5"},
+              {id:"b_p20", q:"During the Power Assurance Check, what is the maximum indicated ITT while stabilizing power (test engine)?", o:["765°C","810°C","850°C","900°C"], c:1, src:"Fig. 4-1, p. 4-7"}
+            ]
+          },
+          {
+            id: "weightbalance",
+            label: "Weight & Balance",
+            questions: [
+              {id:"b_w01", q:"What is the minimum crew weight required in the cockpit?", o:["150 lbs","170 lbs","190 lbs","210 lbs"], c:1, src:"§5-5, p. 5-3"},
+              {id:"b_w02", q:"What is the baggage compartment load limit?", o:["300 lbs","400 lbs","500 lbs","600 lbs"], c:1, src:"§5-6, p. 5-4"},
+              {id:"b_w03", q:"What is the maximum cabin deck cargo loading limit?", o:["50 lbs per square foot","75 lbs per square foot","100 lbs per square foot","150 lbs per square foot"], c:2, src:"§5-5, p. 5-3"},
+              {id:"b_w04", q:"Approximately what volume does the baggage compartment provide?", o:["18 cubic feet","28 cubic feet","38 cubic feet","48 cubic feet"], c:1, src:"§5-6, p. 5-4"},
+              {id:"b_w05", q:"The two aft outboard-facing seats should not be occupied unless how many passengers are seated in the forward or aft facing seats?", o:["At least two","At least three","At least four","All remaining seats must be filled"], c:2, src:"§5-5, p. 5-3"},
+              {id:"b_w06", q:"The most-forward CG condition occurs with which fuel load (per the Flight Manual example)?", o:["Full fuel (330.5 gallons)","58.3 gallons","150 gallons","243.1 gallons"], c:1, src:"§5-5-A, p. 5-4"},
+              {id:"b_w07", q:"The most-aft CG condition at empty weights above 6750 lbs occurs with which fuel load?", o:["58.3 gallons","150 gallons","243.1 gallons","Full fuel, 330.5 gallons"], c:3, src:"§5-5-A, p. 5-4"},
+              {id:"b_w08", q:"The most-aft CG condition at empty weights below 6750 lbs occurs with which fuel load?", o:["58.3 gallons","243.1 gallons","280 gallons","330.5 gallons"], c:1, src:"§5-5-A, p. 5-4"},
+              {id:"b_w09", q:"Fuel loading CG varies between which fuselage stations, due to fuel flow sequencing between tanks?", o:["120.0 and 140.5","139.4 and 160.9","160.9 and 185.2","185.2 and 210.0"], c:1, src:"§5-7, p. 5-4"},
+              {id:"b_w10", q:"From which side of the aircraft is the baggage compartment accessible?", o:["Left side of the tailboom","Right side of the tailboom","Underneath the cabin floor","Through the cockpit only"], c:1, src:"§5-6, p. 5-4"},
+              {id:"b_w11", q:"How should the baggage compartment be loaded?", o:["Rear to front","Front to rear, secured to tiedown fittings if shifting could cause structural damage or exceed CG limits","Center-loaded only","Evenly distributed regardless of position"], c:1, src:"§5-6, p. 5-4"},
+              {id:"b_w12", q:"Opening or removing doors has what effect on the helicopter?", o:["No effect on CG","Center of gravity changes requiring weight/moment adjustment per Table 5-1","Reduces empty weight permanently","Only affects airspeed limits, not CG"], c:1, src:"§5-4, p. 5-3"},
+              {id:"b_w13", q:"Who is responsible for ensuring the helicopter is loaded within CG limits for the entire flight?", o:["The dispatcher","The pilot","The maintenance technician","The passengers"], c:1, src:"§5-3, p. 5-3"},
+              {id:"b_w14", q:"The empty weight center of gravity must be adjusted within the limits of which document's chart?", o:["The Flight Manual Supplement","The Weight Empty Center of Gravity chart in the Maintenance Manual","The Performance section of this manual","The pilot's operating handbook"], c:1, src:"§5-2, p. 5-3"},
+              {id:"b_w15", q:"What must be computed for all cargo/baggage configurations before flight, per the Section 5 warning?", o:["Only the total weight","The helicopter center of gravity","Only the fuel burn rate","The noise footprint"], c:1, src:"§5-5, p. 5-4"}
+            ]
+          }
+        ]
+      }
+    ]
+  };
+
+  var STORAGE_KEY = "rotorlimits_progress_v1";
+  var HIDE_IFR_KEY = "rotorlimits_hideifr_v1";
+
+  function loadProgress(){
+    try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }catch(e){ return {}; }
+  }
+  function saveProgress(p){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(p)); }catch(e){}
+  }
+  var progress = loadProgress();
+
+  function shuffle(arr){
+    var a = arr.slice();
+    for(var i=a.length-1;i>0;i--){
+      var j = Math.floor(Math.random()*(i+1));
+      var t=a[i]; a[i]=a[j]; a[j]=t;
+    }
+    return a;
+  }
+
+  // ---- element refs ----
+  var aircraftSelect = document.getElementById("aircraftSelect");
+  var docNote = document.getElementById("docNote");
+  var chapterKeys = document.getElementById("chapterKeys");
+  var ifrToggle = document.getElementById("ifrToggle");
+  var ifrCountEl = document.getElementById("ifrCount");
+  var modeKeys = document.getElementById("modeKeys");
+  var wrongCountEl = document.getElementById("wrongCount");
+  var flaggedCountEl = document.getElementById("flaggedCount");
+  var masteryLabel = document.getElementById("masteryLabel");
+  var masteryFill = document.getElementById("masteryFill");
+  var countKeys = document.getElementById("countKeys");
+  var startBtn = document.getElementById("startBtn");
+  var resetBtn = document.getElementById("resetBtn");
+
+  var setupScreen = document.getElementById("setupScreen");
+  var quizScreen = document.getElementById("quizScreen");
+  var resultsScreen = document.getElementById("resultsScreen");
+
+  var statusSub = document.getElementById("statusSub");
+
+  var quizCounter = document.getElementById("quizCounter");
+  var quizScore = document.getElementById("quizScore");
+  var progressFill = document.getElementById("progressFill");
+  var questionSource = document.getElementById("questionSource");
+  var questionText = document.getElementById("questionText");
+  var optionsList = document.getElementById("optionsList");
+  var reveal = document.getElementById("reveal");
+  var revealVerdict = document.getElementById("revealVerdict");
+  var revealNote = document.getElementById("revealNote");
+  var revealSource = document.getElementById("revealSource");
+  var nextBtn = document.getElementById("nextBtn");
+  var quitBtn = document.getElementById("quitBtn");
+  var flagBtn = document.getElementById("flagBtn");
+
+  var resultScore = document.getElementById("resultScore");
+  var resultPct = document.getElementById("resultPct");
+  var reviewList = document.getElementById("reviewList");
+  var resultReviewWrap = document.getElementById("resultReviewWrap");
+  var retryWrongBtn = document.getElementById("retryWrongBtn");
+  var backBtn = document.getElementById("backBtn");
+
+  var state = {
+    aircraft: null,
+    chapter: "all",
+    mode: "all",
+    count: "all",
+    hideIfr: (function(){ try{ return localStorage.getItem(HIDE_IFR_KEY) === "1"; }catch(e){ return false; } })(),
+    queue: [],
+    idx: 0,
+    correctCount: 0,
+    wrongQuestions: [],
+    answered: false,
+    fromRetry: false
+  };
+
+  var COUNT_CANDIDATES = [10, 20, 40];
+
+  // ---- populate aircraft select ----
+  DATA.aircraft.forEach(function(ac){
+    var opt = document.createElement("option");
+    opt.value = ac.id;
+    opt.textContent = ac.label;
+    aircraftSelect.appendChild(opt);
+  });
+
+  function currentAircraft(){
+    return DATA.aircraft.filter(function(a){ return a.id === aircraftSelect.value; })[0];
+  }
+
+  function allQuestionsFor(ac, chapterId){
+    var qs = [];
+    ac.chapters.forEach(function(ch){
+      if(chapterId === "all" || ch.id === chapterId){
+        ch.questions.forEach(function(q){
+          qs.push({q:q, chapterLabel:ch.label});
+        });
+      }
+    });
+    return qs;
+  }
+
+  function applyIfrFilter(list){
+    if(!state.hideIfr) return list;
+    return list.filter(function(item){ return !item.q.ifr; });
+  }
+
+  function renderChapterKeys(){
+    var ac = currentAircraft();
+    chapterKeys.innerHTML = "";
+    var allBtn = document.createElement("button");
+    allBtn.className = "softkey" + (state.chapter === "all" ? " active" : "");
+    allBtn.textContent = "All Chapters";
+    allBtn.dataset.chapter = "all";
+    chapterKeys.appendChild(allBtn);
+    ac.chapters.forEach(function(ch){
+      var b = document.createElement("button");
+      b.className = "softkey" + (state.chapter === ch.id ? " active" : "");
+      b.textContent = ch.label;
+      b.dataset.chapter = ch.id;
+      chapterKeys.appendChild(b);
+    });
+    Array.prototype.forEach.call(chapterKeys.querySelectorAll(".softkey"), function(btn){
+      btn.addEventListener("click", function(){
+        state.chapter = btn.dataset.chapter;
+        renderChapterKeys();
+        updateSetupStats();
+      });
+    });
+  }
+
+  function updateStatusBar(){
+    var ac = currentAircraft();
+    statusSub.textContent = ac.doc + " · " + ac.label.toUpperCase();
+    docNote.textContent = "Source: " + ac.doc;
+  }
+
+  function updateSetupStats(){
+    updateStatusBar();
+    var ac = currentAircraft();
+    var qsRaw = allQuestionsFor(ac, state.chapter);
+    var ifrTaggedCount = qsRaw.filter(function(item){ return item.q.ifr; }).length;
+    ifrCountEl.textContent = ifrTaggedCount + (ifrTaggedCount === 1 ? " question tagged in this selection" : " questions tagged in this selection");
+    ifrToggle.classList.toggle("disabled", ifrTaggedCount === 0);
+    if(ifrTaggedCount === 0 && state.hideIfr){
+      state.hideIfr = false;
+      try{ localStorage.removeItem(HIDE_IFR_KEY); }catch(e){}
+    }
+    ifrToggle.classList.toggle("active", state.hideIfr);
+    ifrToggle.setAttribute("aria-checked", state.hideIfr ? "true" : "false");
+
+    var qs = applyIfrFilter(qsRaw);
+    var total = qs.length;
+    var wrongIds = qs.filter(function(item){
+      var p = progress[item.q.id];
+      return p && p.lastWrong;
+    });
+    wrongCountEl.textContent = wrongIds.length + (wrongIds.length === 1 ? " question" : " questions");
+    var wrongBtn = modeKeys.querySelector('[data-mode="wrong"]');
+    wrongBtn.disabled = wrongIds.length === 0;
+    if(wrongIds.length === 0 && state.mode === "wrong"){ state.mode = "all"; }
+
+    var flaggedIds = qs.filter(function(item){
+      var p = progress[item.q.id];
+      return p && p.flagged;
+    });
+    flaggedCountEl.textContent = flaggedIds.length + (flaggedIds.length === 1 ? " question" : " questions");
+    var flaggedBtn = modeKeys.querySelector('[data-mode="flagged"]');
+    flaggedBtn.disabled = flaggedIds.length === 0;
+    if(flaggedIds.length === 0 && state.mode === "flagged"){ state.mode = "all"; }
+
+    var mastered = qs.filter(function(item){
+      var p = progress[item.q.id];
+      return p && p.right > 0 && !p.lastWrong;
+    }).length;
+    masteryLabel.textContent = mastered + " / " + total + " mastered";
+    masteryFill.style.width = total ? Math.round(mastered/total*100) + "%" : "0%";
+
+    Array.prototype.forEach.call(modeKeys.querySelectorAll(".softkey"), function(btn){
+      btn.classList.toggle("active", btn.dataset.mode === state.mode);
+    });
+
+    var effective = state.mode === "wrong" ? wrongIds : (state.mode === "flagged" ? flaggedIds : qs);
+    renderCountKeys(effective.length);
+  }
+
+  function renderCountKeys(total){
+    if(typeof state.count === "number" && state.count >= total){ state.count = "all"; }
+    countKeys.innerHTML = "";
+    COUNT_CANDIDATES.filter(function(n){ return n < total; }).forEach(function(n){
+      var b = document.createElement("button");
+      b.className = "softkey" + (state.count === n ? " active" : "");
+      b.textContent = String(n);
+      b.addEventListener("click", function(){ state.count = n; updateSetupStats(); });
+      countKeys.appendChild(b);
+    });
+    var allBtn = document.createElement("button");
+    allBtn.className = "softkey" + (state.count === "all" ? " active" : "");
+    allBtn.textContent = "All (" + total + ")";
+    allBtn.addEventListener("click", function(){ state.count = "all"; updateSetupStats(); });
+    countKeys.appendChild(allBtn);
+  }
+
+  aircraftSelect.addEventListener("change", function(){
+    state.chapter = "all";
+    renderChapterKeys();
+    updateSetupStats();
+  });
+
+  function toggleIfrFilter(){
+    if(ifrToggle.classList.contains("disabled")) return;
+    state.hideIfr = !state.hideIfr;
+    try{ localStorage.setItem(HIDE_IFR_KEY, state.hideIfr ? "1" : "0"); }catch(e){}
+    updateSetupStats();
+  }
+  ifrToggle.addEventListener("click", toggleIfrFilter);
+  ifrToggle.addEventListener("keydown", function(e){
+    if(e.key === "Enter" || e.key === " "){ e.preventDefault(); toggleIfrFilter(); }
+  });
+
+  Array.prototype.forEach.call(modeKeys.querySelectorAll(".softkey"), function(btn){
+    btn.addEventListener("click", function(){
+      if(btn.disabled) return;
+      state.mode = btn.dataset.mode;
+      updateSetupStats();
+    });
+  });
+
+  resetBtn.addEventListener("click", function(){
+    progress = {};
+    saveProgress(progress);
+    updateSetupStats();
+  });
+
+  function beginQuiz(pool){
+    state.queue = shuffle(pool);
+    state.idx = 0;
+    state.correctCount = 0;
+    state.wrongQuestions = [];
+    state.answered = false;
+    setupScreen.hidden = true;
+    resultsScreen.hidden = true;
+    quizScreen.hidden = false;
+    renderQuestion();
+  }
+
+  startBtn.addEventListener("click", function(){
+    var ac = currentAircraft();
+    var qs = applyIfrFilter(allQuestionsFor(ac, state.chapter));
+    if(state.mode === "wrong"){
+      qs = qs.filter(function(item){
+        var p = progress[item.q.id];
+        return p && p.lastWrong;
+      });
+    } else if(state.mode === "flagged"){
+      qs = qs.filter(function(item){
+        var p = progress[item.q.id];
+        return p && p.flagged;
+      });
+    }
+    if(qs.length === 0) return;
+    var pool = shuffle(qs);
+    if(state.count !== "all"){
+      pool = pool.slice(0, Math.min(state.count, pool.length));
+    }
+    beginQuiz(pool);
+  });
+
+  function renderQuestion(){
+    var item = state.queue[state.idx];
+    var q = item.q;
+    state.answered = false;
+    nextBtn.disabled = true;
+    reveal.hidden = true;
+
+    quizCounter.textContent = "Question " + (state.idx+1) + " / " + state.queue.length;
+    quizScore.textContent = state.correctCount + " correct";
+    progressFill.style.width = Math.round(state.idx/state.queue.length*100) + "%";
+    questionSource.textContent = item.chapterLabel.toUpperCase();
+    questionText.textContent = q.q;
+    updateFlagBtn(q.id);
+
+    optionsList.innerHTML = "";
+    var letters = ["A","B","C","D"];
+    q.o.forEach(function(optText, i){
+      var b = document.createElement("button");
+      b.className = "option";
+      b.innerHTML = '<span class="option-key">' + letters[i] + '</span><span>' + optText + '</span>';
+      b.addEventListener("click", function(){ selectOption(i, b); });
+      optionsList.appendChild(b);
+    });
+  }
+
+  function updateFlagBtn(questionId){
+    var flagged = !!(progress[questionId] && progress[questionId].flagged);
+    flagBtn.classList.toggle("is-flagged", flagged);
+    flagBtn.setAttribute("aria-pressed", flagged ? "true" : "false");
+    flagBtn.textContent = flagged ? "🚩 Flagged" : "🚩 Flag";
+  }
+
+  flagBtn.addEventListener("click", function(){
+    var item = state.queue[state.idx];
+    var q = item.q;
+    var p = progress[q.id] || {right:0, wrong:0, lastWrong:false, flagged:false};
+    p.flagged = !p.flagged;
+    progress[q.id] = p;
+    saveProgress(progress);
+    updateFlagBtn(q.id);
+  });
+
+  function selectOption(i, btnEl){
+    if(state.answered) return;
+    state.answered = true;
+    var item = state.queue[state.idx];
+    var q = item.q;
+    var correct = (i === q.c);
+
+    var p = progress[q.id] || {right:0, wrong:0, lastWrong:false};
+    if(correct){
+      p.right = (p.right||0) + 1;
+      p.lastWrong = false;
+      state.correctCount++;
+    } else {
+      p.wrong = (p.wrong||0) + 1;
+      p.lastWrong = true;
+      state.wrongQuestions.push(item);
+    }
+    progress[q.id] = p;
+    saveProgress(progress);
+
+    Array.prototype.forEach.call(optionsList.children, function(btn, idx){
+      btn.disabled = true;
+      if(idx === q.c) btn.classList.add("is-correct");
+      else if(idx === i) btn.classList.add("is-wrong");
+      else btn.classList.add("is-muted");
+    });
+
+    revealVerdict.textContent = correct ? "Correct" : "Incorrect";
+    revealVerdict.className = "reveal-verdict " + (correct ? "ok" : "no");
+    revealNote.textContent = correct ?
+      "Confirmed correct per the POH." :
+      "Correct answer: " + q.o[q.c];
+    revealSource.textContent = "Source: " + q.src;
+    reveal.hidden = false;
+
+    quizScore.textContent = state.correctCount + " correct";
+    nextBtn.disabled = false;
+  }
+
+  nextBtn.addEventListener("click", function(){
+    if(state.idx < state.queue.length - 1){
+      state.idx++;
+      renderQuestion();
+    } else {
+      showResults();
+    }
+  });
+
+  quitBtn.addEventListener("click", function(){
+    var answeredSoFar = state.correctCount + state.wrongQuestions.length;
+    if(answeredSoFar > 0){
+      showResults();
+    } else {
+      quizScreen.hidden = true;
+      setupScreen.hidden = false;
+      updateSetupStats();
+    }
+  });
+
+  function showResults(){
+    quizScreen.hidden = true;
+    resultsScreen.hidden = false;
+    var total = state.correctCount + state.wrongQuestions.length;
+    resultScore.textContent = state.correctCount + "/" + total;
+    resultPct.textContent = (total ? Math.round(state.correctCount/total*100) : 0) + "% correct";
+
+    reviewList.innerHTML = "";
+    if(state.wrongQuestions.length === 0){
+      resultReviewWrap.querySelector(".empty-note") || resultReviewWrap.appendChild(
+        Object.assign(document.createElement("div"), {className:"empty-note", textContent:"All questions answered correctly."})
+      );
+    } else {
+      var existingEmpty = resultReviewWrap.querySelector(".empty-note");
+      if(existingEmpty) existingEmpty.remove();
+      state.wrongQuestions.forEach(function(item){
+        var q = item.q;
+        var div = document.createElement("div");
+        div.className = "review-item";
+        div.innerHTML =
+          '<div class="review-q">' + q.q + '</div>' +
+          '<div class="review-a">Correct: ' + q.o[q.c] + '</div>' +
+          '<span class="review-src">' + q.src + '</span>';
+        reviewList.appendChild(div);
+      });
+    }
+
+    retryWrongBtn.disabled = state.wrongQuestions.length === 0;
+    retryWrongBtn.style.display = state.wrongQuestions.length === 0 ? "none" : "";
+  }
+
+  retryWrongBtn.addEventListener("click", function(){
+    if(state.wrongQuestions.length === 0) return;
+    beginQuiz(state.wrongQuestions.slice());
+  });
+
+  backBtn.addEventListener("click", function(){
+    resultsScreen.hidden = true;
+    setupScreen.hidden = false;
+    updateSetupStats();
+  });
+
+  // ---- init ----
+  renderChapterKeys();
+  updateSetupStats();
+
+})();
+</script>
+</body>
+</html>
