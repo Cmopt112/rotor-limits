@@ -537,7 +537,7 @@
 
     <div class="btn-row">
       <button class="btn btn-primary" id="startBtn">Start Quiz</button>
-      <button class="btn btn-ghost" id="resetBtn">Reset Progress</button>
+      <button class="btn btn-ghost" id="resetBtn">Reset Progress (this aircraft)</button>
     </div>
   </div>
 
@@ -1371,7 +1371,12 @@
   });
 
   resetBtn.addEventListener("click", function(){
-    progress = {};
+    var ac = currentAircraft();
+    ac.chapters.forEach(function(ch){
+      ch.questions.forEach(function(q){
+        delete progress[q.id];
+      });
+    });
     saveProgress(progress);
     updateSetupStats();
   });
