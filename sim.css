@@ -1,0 +1,54 @@
+/* Simulator tab */
+.view{display:contents;}
+.view[hidden]{display:none;}
+.tabs{flex:none; display:flex; gap:6px;}
+.tabs .softkey{font-family:var(--font-display); text-transform:uppercase; letter-spacing:.04em;}
+.sim-top{display:flex; justify-content:space-between; gap:8px; font-family:var(--font-mono); font-size:.72rem; color:var(--text-dim); margin-bottom:8px;}
+.sim-phases{display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin-bottom:8px;}
+.sim-phase{font-family:var(--font-mono); font-size:.6rem; text-align:center; padding:4px 2px; border-bottom:2px solid var(--border); color:var(--text-dim);}
+.sim-phase.now{border-color:var(--accent); color:var(--accent-strong);}
+.sim-phase.done{border-color:var(--good); color:var(--good);}
+.sim-panel{background:#070b09; border:1px solid var(--border); border-radius:4px; padding:8px; margin-bottom:10px;}
+.sim-gauges{width:100%; border-collapse:collapse; font-family:var(--font-mono); font-size:.76rem; font-variant-numeric:tabular-nums;}
+.sim-gauges th{font-weight:500; font-size:.62rem; color:var(--text-dim); text-align:right; padding:2px 4px;}
+.sim-gauges th:first-child{text-align:left;}
+.sim-gauges td{text-align:right; padding:2px 4px; color:var(--good);}
+.sim-gauges td.low{color:#ff8078;}
+.sim-flight{display:flex; justify-content:space-between; border-top:1px solid var(--border-soft); margin-top:6px; padding:6px 4px 0; font-family:var(--font-mono); font-size:.72rem;}
+.sim-prompt{font-size:.95rem; font-weight:500; line-height:1.35; margin:0 0 8px;}
+.sim-board{display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:6px;}
+.sim-board .softkey{padding:10px 6px; color:var(--text);}
+.sim-msg{min-height:2.6em; margin:0 0 8px; padding:7px 10px; font-size:.8rem; line-height:1.4; background:var(--surface-2); border-left:3px solid var(--info); color:var(--text);}
+.sim-msg.ok{border-color:var(--good);} .sim-msg.no{border-color:var(--bad);}
+.sim-row{display:grid; grid-template-columns:1.4em 1fr auto; gap:8px; padding:6px 0; border-bottom:1px solid var(--border-soft); font-size:.8rem;}
+.sim-row b{font-weight:600;} .sim-row span:last-child{font-family:var(--font-mono); font-size:.7rem;}
+.sim-row .ok{color:var(--good);} .sim-row .no{color:#ff8078;} .sim-row .skip{color:var(--text-dim);}
+.sim-group{font-family:var(--font-mono); font-size:.66rem; color:var(--accent); margin:12px 0 2px;}
+.tabs button:focus-visible,.view button:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+.sim-list{list-style:none; margin:0; padding:0;}
+.sim-list li{padding:7px 8px; border-bottom:1px solid var(--border-soft); font-size:.8rem;}
+.sim-list li.now{background:var(--surface-2); border:1px solid var(--accent); border-radius:4px; padding:9px; scroll-margin:8px;}
+.sim-list li.done{color:var(--good); padding-block:4px; font-size:.74rem;}
+.sim-line{display:flex; justify-content:space-between; gap:12px;}
+.sim-line span:last-child{text-align:right;}
+.sim-list .now .sim-line{font-weight:600; font-size:.86rem; margin-bottom:8px;}
+/* warning lights: dark when off, as in the cockpit */
+.sim-lights{margin-bottom:8px; font-family:"Arial Narrow",Arial,sans-serif;}
+.lamp{display:flex; align-items:center; justify-content:center; text-align:center; min-height:23px; padding:1px; background:#000; border:1px solid #1d2522; color:#3f4a46; font-size:8px; line-height:1.05; font-weight:700;}
+.lamp.amber.on{color:#ffc928;} .lamp.red.on{color:#ff4238;}
+.lamp.fill.amber.on{background:#ffc928; color:#141000;} .lamp.fill.red.on{background:#e3170d; color:#fff;}
+.lamp.round{width:24px; height:24px; border-radius:50%;} .lamp.round.on{background:#ffc928;}
+.lamp.handle{min-height:22px; border:2px solid #5a2020; border-radius:3px; color:#7d6464; letter-spacing:.06em;}
+.lamp.handle.on{background:#e3170d; border-color:#ff8078; color:#fff;}
+.lamp.wide{grid-column:span 2; width:50%; justify-self:center;}
+.lamp-glare{display:flex; justify-content:flex-end; gap:6px; margin-bottom:5px;} .lamp-glare .lamp{min-width:46px;} .lamp-glare .round{min-width:0;}
+.lamp-fire{display:grid; grid-template-columns:32% 32%; justify-content:center; gap:14%; margin-bottom:4px;}
+.lamp-red{display:grid; grid-template-columns:18% 18% 18%; justify-content:end; padding-right:12%; column-gap:6%; margin-bottom:6px;}
+.lamp-grid{display:grid; grid-template-columns:repeat(6,1fr); gap:2px;} .lamp-grid[hidden]{display:none;}
+.lamp-toggle{width:100%; margin-top:4px;} .lamp-toggle[hidden]{display:none;}
+@media (min-width:601px){.lamp{font-size:10px; min-height:27px;}}
+.sim-fuel{display:grid; grid-template-columns:repeat(3,1fr); gap:4px; font-family:var(--font-mono); font-size:.66rem; color:var(--text-dim);}
+.sim-fuel b{display:block; font-size:.95rem; font-weight:600; color:var(--text); font-variant-numeric:tabular-nums;}
+.sim-fuel p{grid-column:1/-1; margin:4px 0 0; padding-top:6px; border-top:1px solid var(--border-soft); color:var(--accent-strong); font-size:.76rem;}
+.sim-sys{display:flex; flex-wrap:wrap; gap:2px 14px; padding:4px 4px 0; font-family:var(--font-mono); font-size:.66rem; color:var(--text-dim);} .sim-sys b{font-weight:500; color:var(--text);}
+.lamp-glare{align-items:center;} .lamp-tag{font-size:8px; font-weight:700; color:var(--text-dim);}

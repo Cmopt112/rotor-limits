@@ -491,6 +491,7 @@
     *{transition:none !important;}
   }
 </style>
+<link rel="stylesheet" href="sim.css">
 </head>
 <body>
 
@@ -505,6 +506,12 @@
     </div>
   </div>
 
+  <div class="tabs">
+    <button class="softkey active" id="tabPoh" type="button" aria-pressed="true">POH Quiz</button>
+    <button class="softkey" id="tabSim" type="button" aria-pressed="false">Simulator</button>
+  </div>
+
+  <div class="view" id="pohView">
   <!-- SETUP SCREEN -->
   <div class="panel" id="setupScreen">
     <h1>Rotor Limits</h1>
@@ -597,6 +604,12 @@
       <button class="btn btn-primary" id="retryWrongBtn">Retry Missed</button>
       <button class="btn btn-ghost" id="backBtn">Back to Setup</button>
     </div>
+  </div>
+
+  </div>
+
+  <div class="view" id="simView" hidden>
+    <div class="panel" id="simPanel"></div>
   </div>
 
   <div class="footer-note">QUESTIONS GENERATED FROM THE ORIGINAL POH &middot; FOR PERSONAL STUDY ONLY &middot; NOT A SUBSTITUTE FOR THE CURRENT RFM</div>
@@ -1935,5 +1948,7 @@
 
 })();
 </script>
+<script src="sim-data.js"></script>
+<script src="sim.js"></script>
 </body>
 </html>
